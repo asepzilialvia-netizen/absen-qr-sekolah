@@ -44,6 +44,14 @@
     .stat-alfa::before { background-color: #ef4444; }
     .stat-belum::before { background-color: #94a3b8; }
 
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop-in {
+      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
     @media print {
       body * { visibility: hidden; }
       #print-area, #print-area * { visibility: visible; }
@@ -95,72 +103,112 @@
     </div>
   </div>
 
-  <!-- ==================== HALAMAN AWAL: LOGIN ==================== -->
-  <div id="login-screen" class="min-h-screen w-full flex items-center justify-center p-4 bg-[#f4f7fa]">
-    <div class="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-xl shadow-slate-200/50 overflow-hidden">
-      
-      <div class="bg-[#142943] p-6 sm:p-8 text-center relative overflow-hidden">
-        <div class="w-14 h-14 bg-[#fbbf24] rounded-2xl flex items-center justify-center text-[#142943] shadow-lg mx-auto mb-4">
-          <i data-lucide="qr-code" class="w-8 h-8 stroke-[2.5]"></i>
+  <!-- ==================== MODAL EDIT DATA SISWA ==================== -->
+  <div id="edit-student-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="user-pen" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-800 text-base">Edit Identitas Siswa</h3>
+            <p class="text-[11px] text-slate-400">Perbarui NISN, nama lengkap, kelas, atau No. WA</p>
+          </div>
         </div>
-        <h1 class="text-2xl font-bold text-white tracking-tight">Absen QR Sekolah</h1>
-        <p class="text-xs font-semibold text-white mt-1">MTs Miftahun Najah SMA Islam As-Salasabila</p>
+        <button type="button" onclick="closeEditStudentModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleUpdateStudent(event)" class="space-y-3.5">
+        <input type="hidden" id="edit-original-nis">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">NISN (10 Digit) <span class="text-red-500">*</span></label>
+          <input type="text" id="edit-student-nis" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Siswa <span class="text-red-500">*</span></label>
+          <input type="text" id="edit-student-nama" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas <span class="text-red-500">*</span></label>
+            <input type="text" id="edit-student-kelas" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">No. WA Ortu</label>
+            <input type="text" id="edit-student-wa" placeholder="628123456789" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditStudentModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Batal</button>
+          <button type="submit" id="btn-save-edit-student" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition cursor-pointer">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== HALAMAN LOGIN ==================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#0f2137] via-[#142943] to-[#1e3a5f]">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
+      <div class="bg-[#142943] px-8 pt-8 pb-7 text-center text-white relative">
+        <div class="w-16 h-16 bg-[#fbbf24] rounded-2xl flex items-center justify-center text-[#142943] mx-auto shadow-lg mb-4">
+          <i data-lucide="qr-code" class="w-9 h-9 stroke-[2.5]"></i>
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight">Absen QR Sekolah</h1>
+        <p class="text-xs font-semibold text-amber-300 mt-1">MTs Miftahun Najah SMA Islam As-Salsabila</p>
         <p class="text-[11px] text-slate-300 mt-0.5">Tahun Ajaran 2026/2027</p>
       </div>
 
-      <form onsubmit="handleLogin(event)" class="p-6 sm:p-8 space-y-5">
+      <div class="p-7 sm:p-8 space-y-5">
         <div>
           <h2 class="text-lg font-bold text-slate-800">Masuk ke Sistem</h2>
           <p class="text-xs text-slate-500 mt-0.5">Silakan masuk menggunakan akun guru atau admin.</p>
         </div>
 
-        <div id="login-error" class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-center gap-2">
+        <div id="login-error" class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
           <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
           <span id="login-error-text">Username atau kata sandi salah!</span>
         </div>
 
-        <div class="space-y-4">
+        <form onsubmit="handleLogin(event)" class="space-y-4">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Username / NIP</label>
             <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                <i data-lucide="user" class="w-4 h-4"></i>
-              </span>
-              <input type="text" id="login-username" required value="admin" placeholder="Masukkan username (contoh: admin)" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+              <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="login-username" required placeholder="Masukkan username" class="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
             </div>
           </div>
 
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi</label>
             <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                <i data-lucide="lock" class="w-4 h-4"></i>
-              </span>
-              <input type="password" id="login-password" required value="123456" placeholder="Masukkan kata sandi" class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
-              <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer">
-                <i data-lucide="eye" id="eye-icon" class="w-4 h-4"></i>
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="password" id="login-password" required placeholder="Masukkan kata sandi" class="w-full pl-10 pr-11 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                <i id="eye-icon" data-lucide="eye" class="w-4 h-4"></i>
               </button>
             </div>
           </div>
+
+          <button type="submit" id="btn-login-submit" class="w-full bg-[#2563eb] hover:bg-blue-700 text-white font-semibold py-3.5 px-4 rounded-xl text-sm shadow-lg shadow-blue-600/25 transition flex items-center justify-center gap-2 cursor-pointer">
+            <span>Masuk Sekarang</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <div class="pt-3 border-t border-slate-100 text-center text-xs text-slate-500">
+          Akun Default: <b class="text-slate-700">admin</b> / Sandi: <b class="text-slate-700">123456</b>
+          <button type="button" onclick="fillDemoAccount()" class="text-blue-600 font-semibold hover:underline ml-1 cursor-pointer">Isi Otomatis</button>
         </div>
 
-        <button type="submit" id="btn-login-submit" class="w-full bg-[#2563eb] hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-xl text-sm shadow-lg shadow-blue-600/25 transition flex items-center justify-center gap-2 cursor-pointer">
-          <span>Masuk Sekarang</span>
-          <i data-lucide="arrow-right" class="w-4 h-4"></i>
-        </button>
-
-        <div class="pt-3 border-t border-slate-100 text-center space-y-2">
-          <p class="text-[11px] text-slate-400">
-            Akun Default: <span class="font-semibold text-slate-600">admin</span> / Sandi: <span class="font-semibold text-slate-600">123456</span>
-            <button type="button" onclick="fillDemoAccount()" class="ml-1.5 text-blue-600 font-semibold hover:underline cursor-pointer">Isi Otomatis</button>
-          </p>
-          <div id="gas-api-config-box" class="text-left bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-1.5">
-            <label class="block text-[11px] font-bold text-slate-700">URL Web App Google Apps Script (Untuk Hosting Mandiri)</label>
-            <input type="url" id="gas-webapp-url" onchange="saveGasWebAppUrl(this.value)" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <p class="text-[10px] text-slate-400">Kosongkan jika dibuka dari GAS. Isi jika di-host di GitHub Pages / Vercel / Netlify agar Kamera Live bebas blokir.</p>
-          </div>
+        <div id="gas-api-config-box" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+          <label class="block text-[11px] font-bold text-slate-700">URL Web App Google Apps Script (Untuk Hosting Mandiri)</label>
+          <input type="url" id="gas-webapp-url" oninput="saveGasWebAppUrl(this.value)" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-200 bg-white rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <p class="text-[10px] text-slate-400">Tempel link <b>/exec</b> dari deployment Google Apps Script agar data terhubung ke Google Sheets.</p>
         </div>
-      </form>
+      </div>
     </div>
   </div>
 
@@ -370,15 +418,30 @@
                 </select>
               </div>
 
-              <div id="reader-container" class="relative w-full rounded-xl overflow-hidden bg-slate-900 min-h-[240px] flex flex-col items-center justify-center text-slate-400 text-xs p-4 text-center">
-                <video id="qr-video" class="hidden w-full h-60 object-cover rounded-lg" playsinline muted></video>
+              <div id="reader-container" class="relative w-full rounded-xl overflow-hidden bg-slate-900 min-h-[260px] flex flex-col items-center justify-center text-slate-400 text-xs p-4 text-center">
+                <video id="qr-video" class="hidden w-full h-64 object-cover rounded-lg" playsinline muted></video>
                 <canvas id="qr-process-canvas" class="hidden"></canvas>
+                
                 <div id="reader-placeholder" class="space-y-2">
                   <i data-lucide="camera" class="w-8 h-8 mx-auto text-slate-500"></i>
                   <p>Klik <b>Kamera Live</b> atau gunakan <b>Foto / Galeri QR</b> di bawah</p>
                 </div>
+
+                <!-- Kotak Bidik QR -->
                 <div id="scan-aim-box" class="hidden absolute inset-0 pointer-events-none flex items-center justify-center">
                   <div class="w-44 h-44 border-2 border-emerald-400 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"></div>
+                </div>
+
+                <!-- OVERLAY NOTIFIKASI DI LAYAR KAMERA (BERHASIL / SUDAH ABSEN / ERROR) -->
+                <div id="camera-scan-overlay" class="hidden absolute inset-0 z-20 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs">
+                  <div id="camera-overlay-card" class="animate-pop-in w-full max-w-[270px] rounded-2xl p-5 text-center shadow-2xl border-2 bg-emerald-600 border-emerald-300 text-white space-y-2">
+                    <div id="camera-overlay-icon" class="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center mx-auto">
+                      <i data-lucide="check-circle-2" class="w-7 h-7 text-white"></i>
+                    </div>
+                    <p id="camera-overlay-badge" class="text-[11px] font-extrabold uppercase tracking-wider bg-black/20 px-2.5 py-0.5 rounded-full inline-block">BERHASIL ABSEN</p>
+                    <h4 id="camera-overlay-name" class="text-base font-bold leading-snug pt-0.5">Alya Putri (5A)</h4>
+                    <p id="camera-overlay-detail" class="text-xs text-white/95 font-medium leading-relaxed">Hadir tercatat pukul 06:52</p>
+                  </div>
                 </div>
               </div>
 
@@ -598,7 +661,7 @@
                       <th class="py-3.5 px-4">Nama Murid</th>
                       <th class="py-3.5 px-4">Kelas</th>
                       <th class="py-3.5 px-4">WA Ortu</th>
-                      <th class="py-3.5 px-6 text-right">Hapus</th>
+                      <th class="py-3.5 px-6 text-right">Aksi</th>
                     </tr>
                   </thead>
                   <tbody id="master-siswa-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -622,6 +685,7 @@
     let scanAnimFrame = null;
     let lastScannedCode = '';
     let lastScannedTime = 0;
+    let cameraOverlayTimer = null;
     let currentRekapPeriodType = 'harian';
     let currentRekapData = [];
     let modalConfirmCallback = null;
@@ -673,6 +737,7 @@
           else if (action === 'getAttendanceData') runner.getAttendanceData();
           else if (action === 'saveAttendanceRecord') runner.saveAttendanceRecord(payload.student, payload.mode);
           else if (action === 'addStudentsToSheet') runner.addStudentsToSheet(payload.students);
+          else if (action === 'updateStudentInSheet') runner.updateStudentInSheet(payload.originalNis, payload.updatedStudent);
           else if (action === 'deleteStudentFromSheet') runner.deleteStudentFromSheet(payload.nis);
           else if (action === 'getRekapByPeriod') runner.getRekapByPeriod(payload.periodType, payload.periodValue);
           else reject(new Error('Action tidak dikenal'));
@@ -992,6 +1057,85 @@
       }
     }
 
+    // ==================== EFEK SUARA BIP & OVERLAY LAYAR KAMERA ====================
+    function playScanSound(type) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === 'success') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.08);
+          gain.gain.setValueAtTime(0.15, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.25);
+        } else if (type === 'already') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+          osc.frequency.setValueAtTime(523.25, ctx.currentTime + 0.12);
+          gain.gain.setValueAtTime(0.15, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.28);
+        } else {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, ctx.currentTime);
+          gain.gain.setValueAtTime(0.15, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.3);
+        }
+      } catch (e) {}
+    }
+
+    function showCameraOverlay({ type, badge, name, detail }) {
+      const overlay = document.getElementById('camera-scan-overlay');
+      const card = document.getElementById('camera-overlay-card');
+      const iconBox = document.getElementById('camera-overlay-icon');
+      const badgeEl = document.getElementById('camera-overlay-badge');
+      const nameEl = document.getElementById('camera-overlay-name');
+      const detailEl = document.getElementById('camera-overlay-detail');
+
+      if (!overlay || !card) return;
+
+      if (cameraOverlayTimer) {
+        clearTimeout(cameraOverlayTimer);
+        cameraOverlayTimer = null;
+      }
+
+      badgeEl.textContent = badge;
+      nameEl.textContent = name;
+      detailEl.textContent = detail;
+
+      if (type === 'success') {
+        card.className = 'animate-pop-in w-full max-w-[270px] rounded-2xl p-5 text-center shadow-2xl border-2 bg-emerald-600 border-emerald-300 text-white space-y-2';
+        iconBox.innerHTML = '<i data-lucide="check-circle-2" class="w-7 h-7 text-white"></i>';
+      } else if (type === 'late') {
+        card.className = 'animate-pop-in w-full max-w-[270px] rounded-2xl p-5 text-center shadow-2xl border-2 bg-amber-500 border-amber-200 text-white space-y-2';
+        iconBox.innerHTML = '<i data-lucide="clock" class="w-7 h-7 text-white"></i>';
+      } else if (type === 'already') {
+        card.className = 'animate-pop-in w-full max-w-[270px] rounded-2xl p-5 text-center shadow-2xl border-2 bg-blue-600 border-blue-300 text-white space-y-2';
+        iconBox.innerHTML = '<i data-lucide="info" class="w-7 h-7 text-white"></i>';
+      } else {
+        card.className = 'animate-pop-in w-full max-w-[270px] rounded-2xl p-5 text-center shadow-2xl border-2 bg-red-600 border-red-300 text-white space-y-2';
+        iconBox.innerHTML = '<i data-lucide="x-circle" class="w-7 h-7 text-white"></i>';
+      }
+
+      overlay.classList.remove('hidden');
+      lucide.createIcons();
+
+      cameraOverlayTimer = setTimeout(() => {
+        overlay.classList.add('hidden');
+      }, 2800);
+    }
+
     // ==================== SCANNER QR (KAMERA LIVE + FOTO RESOLUSI TINGGI) ====================
     async function startScanner() {
       if (videoStream) return;
@@ -1061,7 +1205,7 @@
           if (code && code.data) {
             const cleanText = code.data.trim();
             const now = Date.now();
-            if (cleanText !== lastScannedCode || now - lastScannedTime > 3000) {
+            if (cleanText !== lastScannedCode || now - lastScannedTime > 3200) {
               lastScannedCode = cleanText;
               lastScannedTime = now;
               processScanNis(cleanText);
@@ -1085,6 +1229,7 @@
       const placeholder = document.getElementById('reader-placeholder');
       const aimBox = document.getElementById('scan-aim-box');
       const stopBtn = document.getElementById('btn-stop-cam');
+      const overlay = document.getElementById('camera-scan-overlay');
       if (videoEl) {
         videoEl.srcObject = null;
         videoEl.classList.add('hidden');
@@ -1092,6 +1237,7 @@
       if (placeholder) placeholder.classList.remove('hidden');
       if (aimBox) aimBox.classList.add('hidden');
       if (stopBtn) stopBtn.classList.add('hidden');
+      if (overlay) overlay.classList.add('hidden');
     }
 
     async function handleQrImageFile(event) {
@@ -1194,8 +1340,15 @@
       fb.classList.remove('hidden');
 
       if (!student) {
+        playScanSound('error');
         fb.className = 'p-4 rounded-xl text-xs sm:text-sm font-medium bg-red-50 text-red-700 border border-red-200';
         fb.textContent = `NISN "${nis}" tidak ditemukan dalam database siswa!`;
+        showCameraOverlay({
+          type: 'error',
+          badge: 'KARTU TIDAK DIKENAL',
+          name: `NISN: ${nis}`,
+          detail: 'Data siswa tidak terdaftar di sistem.'
+        });
         return;
       }
 
@@ -1204,15 +1357,60 @@
       const timeStr = now.toTimeString().slice(0, 5);
       let detailMsg = '';
 
+      // Cek apakah siswa sudah absen dua kali pada mode yang sama hari ini
+      if (mode === 'MASUK' && (student.status === 'Hadir' || student.status === 'Terlambat') && student.masuk !== '-') {
+        playScanSound('already');
+        detailMsg = `Sudah absen masuk pada pukul ${student.masuk} (${student.status})`;
+        fb.className = 'p-4 rounded-xl text-xs sm:text-sm font-medium bg-blue-50 text-blue-800 border border-blue-200';
+        fb.textContent = `Info: ${student.nama} (${student.kelas}) — ${detailMsg}`;
+        showCameraOverlay({
+          type: 'already',
+          badge: 'SUDAH ABSEN MASUK',
+          name: `${student.nama} (${student.kelas})`,
+          detail: `Tercatat ${student.status} pukul ${student.masuk}`
+        });
+        return;
+      }
+
+      if (mode === 'PULANG' && student.pulang !== '-' && student.pulang !== '') {
+        playScanSound('already');
+        detailMsg = `Sudah absen pulang pada pukul ${student.pulang}`;
+        fb.className = 'p-4 rounded-xl text-xs sm:text-sm font-medium bg-blue-50 text-blue-800 border border-blue-200';
+        fb.textContent = `Info: ${student.nama} (${student.kelas}) — ${detailMsg}`;
+        showCameraOverlay({
+          type: 'already',
+          badge: 'SUDAH ABSEN PULANG',
+          name: `${student.nama} (${student.kelas})`,
+          detail: `Tercatat pulang pukul ${student.pulang}`
+        });
+        return;
+      }
+
       if (mode === 'MASUK') {
         const isLate = now.getHours() > 7 || (now.getHours() === 7 && now.getMinutes() > 15);
         student.status = isLate ? 'Terlambat' : 'Hadir';
         student.masuk = timeStr;
         detailMsg = `${student.status} tercatat pukul ${timeStr}`;
+
+        playScanSound('success');
+        showCameraOverlay({
+          type: isLate ? 'late' : 'success',
+          badge: isLate ? 'BERHASIL (TERLAMBAT)' : 'BERHASIL ABSEN MASUK',
+          name: `${student.nama} (${student.kelas})`,
+          detail: detailMsg
+        });
       } else {
         if (student.status === 'Belum') student.status = 'Hadir';
         student.pulang = timeStr;
         detailMsg = `Pulang tercatat pukul ${timeStr}`;
+
+        playScanSound('success');
+        showCameraOverlay({
+          type: 'success',
+          badge: 'BERHASIL ABSEN PULANG',
+          name: `${student.nama} (${student.kelas})`,
+          detail: detailMsg
+        });
       }
 
       fb.className = 'p-4 rounded-xl text-xs sm:text-sm font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
@@ -1486,6 +1684,80 @@
       });
     }
 
+    function openEditStudentModal(nis) {
+      const student = studentsData.find(s => s.nis === nis);
+      if (!student) return;
+      document.getElementById('edit-original-nis').value = student.nis;
+      document.getElementById('edit-student-nis').value = student.nis;
+      document.getElementById('edit-student-nama').value = student.nama;
+      document.getElementById('edit-student-kelas').value = student.kelas;
+      document.getElementById('edit-student-wa').value = student.waOrtu || '';
+      document.getElementById('edit-student-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeEditStudentModal() {
+      document.getElementById('edit-student-modal').classList.add('hidden');
+    }
+
+    function handleUpdateStudent(e) {
+      e.preventDefault();
+      const originalNis = document.getElementById('edit-original-nis').value.trim();
+      const updatedStudent = {
+        nis: document.getElementById('edit-student-nis').value.trim(),
+        nama: document.getElementById('edit-student-nama').value.trim(),
+        kelas: document.getElementById('edit-student-kelas').value.trim(),
+        waOrtu: document.getElementById('edit-student-wa').value.trim()
+      };
+
+      const btn = document.getElementById('btn-save-edit-student');
+      const fb = document.getElementById('siswa-feedback');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      if (isBackendConnected()) {
+        callBackend('updateStudentInSheet', { originalNis, updatedStudent })
+          .then(() => {
+            btn.disabled = false;
+            btn.textContent = 'Simpan Perubahan';
+            closeEditStudentModal();
+            fb.classList.remove('hidden');
+            fb.className = 'p-3.5 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+            fb.textContent = `Data siswa "${updatedStudent.nama}" berhasil diperbarui.`;
+            fetchInitialData();
+          })
+          .catch(err => {
+            btn.disabled = false;
+            btn.textContent = 'Simpan Perubahan';
+            showCustomModal({
+              title: 'Gagal Memperbarui Data',
+              message: err.message,
+              confirmText: 'Mengerti'
+            });
+          });
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Perubahan';
+        if (updatedStudent.nis !== originalNis && studentsData.some(s => s.nis === updatedStudent.nis)) {
+          showCustomModal({
+            title: 'NISN Sudah Digunakan',
+            message: `NISN ${updatedStudent.nis} sudah terdaftar pada siswa lain.`,
+            confirmText: 'Mengerti'
+          });
+          return;
+        }
+        const idx = studentsData.findIndex(s => s.nis === originalNis);
+        if (idx !== -1) {
+          studentsData[idx] = { ...studentsData[idx], ...updatedStudent };
+        }
+        closeEditStudentModal();
+        fb.classList.remove('hidden');
+        fb.className = 'p-3.5 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+        fb.textContent = `Data siswa "${updatedStudent.nama}" berhasil diperbarui (Mode Preview).`;
+        refreshAllViews();
+      }
+    }
+
     function renderMasterSiswaTable() {
       const searchEl = document.getElementById('search-siswa-input');
       const query = searchEl ? searchEl.value.toLowerCase() : '';
@@ -1513,9 +1785,14 @@
           <td class="py-3.5 px-4 text-xs text-slate-600">${s.kelas}</td>
           <td class="py-3.5 px-4 text-xs text-slate-500">${s.waOrtu || '-'}</td>
           <td class="py-3.5 px-6 text-right">
-            <button onclick="deleteStudent('${s.nis}', '${s.nama}')" class="text-red-500 hover:text-red-700 p-1.5 rounded-lg hover:bg-red-50 transition cursor-pointer" title="Hapus Siswa">
-              <i data-lucide="trash-2" class="w-4 h-4"></i>
-            </button>
+            <div class="inline-flex items-center justify-end gap-1">
+              <button onclick="openEditStudentModal('${s.nis}')" class="text-blue-600 hover:text-blue-800 p-1.5 rounded-lg hover:bg-blue-50 transition cursor-pointer" title="Edit Identitas Siswa">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button onclick="deleteStudent('${s.nis}', '${s.nama.replace(/'/g, "\\'")}')" class="text-red-500 hover:text-red-700 p-1.5 rounded-lg hover:bg-red-50 transition cursor-pointer" title="Hapus Siswa">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
           </td>
         </tr>
       `).join('');
