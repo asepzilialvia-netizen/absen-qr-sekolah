@@ -1541,6 +1541,18 @@
         </tr>
       `).join('');
 
+      const totals = list.reduce((acc, r) => {
+        acc.hadir += Number(r.hadir || 0);
+        acc.terlambat += Number(r.terlambat || 0);
+        acc.izinSakit += Number(r.izinSakit || 0);
+        acc.alfa += Number(r.alfa || 0);
+        return acc;
+      }, { hadir: 0, terlambat: 0, izinSakit: 0, alfa: 0 });
+
+      const totalAttendance = totals.hadir + totals.terlambat;
+      const totalAllRecords = totalAttendance + totals.izinSakit + totals.alfa;
+      const overallPct = totalAllRecords > 0 ? Math.round((totalAttendance / totalAllRecords) * 100) + '%' : '0%';
+
       const excelHtml = `
         <html xmlns:o="urn:schemas-microsoft-com:office:office"
               xmlns:x="urn:schemas-microsoft-com:office:excel"
@@ -1587,6 +1599,34 @@
             </thead>
             <tbody>
               ${tableRowsHtml}
+              <tr style="background-color:#f1f5f9;font-weight:bold;">
+                <td colspan="4" style="border:1px solid #94a3b8;padding:8px 10px;text-align:right;">TOTAL KESELURUHAN (${list.length} Siswa)</td>
+                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;color:#059669;">${totals.hadir}</td>
+                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;color:#d97706;">${totals.terlambat}</td>
+                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;color:#2563eb;">${totals.izinSakit}</td>
+                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;color:#dc2626;">${totals.alfa}</td>
+                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${overallPct}</td>
+              </tr>
+              <tr><td colspan="9" style="height:12px;"></td></tr>
+              <tr>
+                <td colspan="9" style="font-weight:bold;padding:4px 0;">RINGKASAN KETERANGAN ABSENSI:</td>
+              </tr>
+              <tr>
+                <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;background-color:#ecfdf5;font-weight:bold;color:#059669;">Hadir</td>
+                <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;font-weight:bold;">: ${totals.hadir}</td>
+              </tr>
+              <tr>
+                <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;background-color:#fffbeb;font-weight:bold;color:#d97706;">Terlambat</td>
+                <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;font-weight:bold;">: ${totals.terlambat}</td>
+              </tr>
+              <tr>
+                <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;background-color:#eff6ff;font-weight:bold;color:#2563eb;">Izin / Sakit</td>
+                <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;font-weight:bold;">: ${totals.izinSakit}</td>
+              </tr>
+              <tr>
+                <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;background-color:#fef2f2;font-weight:bold;color:#dc2626;">Alfa</td>
+                <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;font-weight:bold;">: ${totals.alfa}</td>
+              </tr>
             </tbody>
           </table>
         </body>
