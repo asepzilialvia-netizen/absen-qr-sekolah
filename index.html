@@ -512,7 +512,7 @@
               </select>
 
               <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs shadow-sm flex items-center gap-2 w-fit cursor-pointer">
-                <i data-lucide="download" class="w-4 h-4"></i> Unduh CSV
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Unduh Excel (.xls)
               </button>
             </div>
           </div>
@@ -1505,15 +1505,105 @@
     }
 
     function exportCSV() {
-      const rows = [['NISN', 'Nama Murid', 'Kelas', 'Hadir', 'Terlambat', 'Izin/Sakit', 'Alfa', 'Persentase']];
-      currentRekapData.forEach(r => rows.push([r.nis, r.nama, r.kelas, r.hadir, r.terlambat, r.izinSakit, r.alfa, r.persen]));
-      const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.join(',')).join('\n');
+      const kelas = document.getElementById('filter-kelas-rekap').value;
+      const list = kelas === 'Semua' ? currentRekapData : currentRekapData.filter(r => r.kelas === kelas);
+
+      if (!list || list.length === 0) {
+        showCustomModal({
+          title: 'Data Rekap Kosong',
+          message: 'Tidak ada data kehadiran pada periode atau kelas yang dipilih untuk diunduh.',
+          confirmText: 'Mengerti'
+        });
+        return;
+      }
+
+      let periodVal = '';
+      if (currentRekapPeriodType === 'harian') periodVal = document.getElementById('rekap-input-date').value;
+      if (currentRekapPeriodType === 'mingguan') periodVal = document.getElementById('rekap-input-week').value;
+      if (currentRekapPeriodType === 'bulanan') periodVal = document.getElementById('rekap-input-month').value;
+
+      const escapeHtml = (str) => String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      const tableRowsHtml = list.map((r, idx) => `
+        <tr>
+          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;">${idx + 1}</td>
+          <td style="border:1px solid #94a3b8;padding:6px 8px;mso-number-format:'\\@';text-align:center;">${escapeHtml(r.nis)}</td>
+          <td style="border:1px solid #94a3b8;padding:6px 10px;">${escapeHtml(r.nama)}</td>
+          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;">${escapeHtml(r.kelas)}</td>
+          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;color:#059669;font-weight:bold;">${r.hadir}</td>
+          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;color:#d97706;font-weight:bold;">${r.terlambat}</td>
+          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;color:#2563eb;font-weight:bold;">${r.izinSakit}</td>
+          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;color:#dc2626;font-weight:bold;">${r.alfa}</td>
+          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;font-weight:bold;">${escapeHtml(r.persen)}</td>
+        </tr>
+      `).join('');
+
+      const excelHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="UTF-8">
+          <!--[if gte mso 9]>
+          <xml>
+            <x:ExcelWorkbook>
+              <x:ExcelWorksheets>
+                <x:ExcelWorksheet>
+                  <x:Name>Rekap Absensi</x:Name>
+                  <x:WorksheetOptions>
+                    <x:DisplayGridlines/>
+                  </x:WorksheetOptions>
+                </x:ExcelWorksheet>
+              </x:ExcelWorksheets>
+            </x:ExcelWorkbook>
+          </xml>
+          <![endif]-->
+        </head>
+        <body style="font-family:Arial,sans-serif;font-size:11pt;">
+          <table>
+            <tr>
+              <td colspan="9" style="font-size:14pt;font-weight:bold;padding:4px 0;">REKAPITULASI KEHADIRAN SISWA</td>
+            </tr>
+            <tr>
+              <td colspan="9" style="font-size:10pt;color:#475569;padding-bottom:8px;">
+                MTs Miftahun Najah / SMA Islam As-Salsabila &bull; Periode: ${escapeHtml(currentRekapPeriodType.toUpperCase())} (${escapeHtml(periodVal)}) &bull; Kelas: ${escapeHtml(kelas)}
+              </td>
+            </tr>
+            <thead>
+              <tr style="background-color:#142943;color:#ffffff;font-weight:bold;text-align:center;">
+                <th style="border:1px solid #142943;padding:8px;width:45px;">No</th>
+                <th style="border:1px solid #142943;padding:8px;width:120px;">NISN</th>
+                <th style="border:1px solid #142943;padding:8px;width:240px;">Nama Murid</th>
+                <th style="border:1px solid #142943;padding:8px;width:85px;">Kelas</th>
+                <th style="border:1px solid #142943;padding:8px;width:75px;">Hadir</th>
+                <th style="border:1px solid #142943;padding:8px;width:90px;">Terlambat</th>
+                <th style="border:1px solid #142943;padding:8px;width:90px;">Izin/Sakit</th>
+                <th style="border:1px solid #142943;padding:8px;width:70px;">Alfa</th>
+                <th style="border:1px solid #142943;padding:8px;width:95px;">Persentase</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRowsHtml}
+            </tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(['\uFEFF', excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
       const link = document.createElement('a');
-      link.setAttribute('href', encodeURI(csvContent));
-      link.setAttribute('download', `rekap_absensi_${currentRekapPeriodType}.csv`);
+      link.href = url;
+      const kelasSlug = kelas === 'Semua' ? 'semua_kelas' : `kelas_${kelas.replace(/\s+/g, '_')}`;
+      link.setAttribute('download', `rekap_absensi_${currentRekapPeriodType}_${kelasSlug}.xls`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      URL.revokeObjectURL(url);
     }
 
     // ==================== KARTU QR SISWA ====================
