@@ -563,7 +563,8 @@
                   <th class="py-4 px-4">Kelas</th>
                   <th class="py-4 px-4 text-center">Hadir</th>
                   <th class="py-4 px-4 text-center">Terlambat</th>
-                  <th class="py-4 px-4 text-center">Izin/Sakit</th>
+                  <th class="py-4 px-4 text-center">Izin</th>
+                  <th class="py-4 px-4 text-center">Sakit</th>
                   <th class="py-4 px-4 text-center">Alfa</th>
                   <th class="py-4 px-6 text-right">Persentase</th>
                 </tr>
@@ -1801,7 +1802,8 @@
           kelas: s.kelas,
           hadir: s.status === 'Hadir' ? 1 : 0,
           terlambat: s.status === 'Terlambat' ? 1 : 0,
-          izinSakit: (s.status === 'Izin' || s.status === 'Sakit') ? 1 : 0,
+          izin: s.status === 'Izin' ? 1 : 0,
+          sakit: s.status === 'Sakit' ? 1 : 0,
           alfa: s.status === 'Alfa' ? 1 : 0,
           persen: (s.status === 'Hadir' || s.status === 'Terlambat') ? '100%' : '0%'
         }));
@@ -1817,10 +1819,11 @@
           <td class="py-3.5 px-6 font-mono text-xs text-slate-500">${r.nis}</td>
           <td class="py-3.5 px-4 font-semibold text-slate-800">${r.nama}</td>
           <td class="py-3.5 px-4 text-xs text-slate-600">${r.kelas}</td>
-          <td class="py-3.5 px-4 text-center font-bold text-emerald-600">${r.hadir}</td>
-          <td class="py-3.5 px-4 text-center font-bold text-amber-600">${r.terlambat}</td>
-          <td class="py-3.5 px-4 text-center font-bold text-blue-600">${r.izinSakit}</td>
-          <td class="py-3.5 px-4 text-center font-bold text-red-600">${r.alfa}</td>
+          <td class="py-3.5 px-4 text-center font-bold text-emerald-600">${r.hadir ?? 0}</td>
+          <td class="py-3.5 px-4 text-center font-bold text-amber-600">${r.terlambat ?? 0}</td>
+          <td class="py-3.5 px-4 text-center font-bold text-blue-600">${r.izin ?? 0}</td>
+          <td class="py-3.5 px-4 text-center font-bold text-purple-600">${r.sakit ?? 0}</td>
+          <td class="py-3.5 px-4 text-center font-bold text-red-600">${r.alfa ?? 0}</td>
           <td class="py-3.5 px-6 text-right font-bold text-slate-800">${r.persen}</td>
         </tr>
       `).join('');
@@ -1855,10 +1858,11 @@
           <td style="border:1px solid #94a3b8;padding:6px 8px;mso-number-format:'\\@';text-align:center;">${escapeHtml(r.nis)}</td>
           <td style="border:1px solid #94a3b8;padding:6px 10px;">${escapeHtml(r.nama)}</td>
           <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;">${escapeHtml(r.kelas)}</td>
-          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;color:#059669;font-weight:bold;">${r.hadir}</td>
-          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;color:#d97706;font-weight:bold;">${r.terlambat}</td>
-          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;color:#2563eb;font-weight:bold;">${r.izinSakit}</td>
-          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;color:#dc2626;font-weight:bold;">${r.alfa}</td>
+          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;color:#059669;font-weight:bold;">${r.hadir ?? 0}</td>
+          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;color:#d97706;font-weight:bold;">${r.terlambat ?? 0}</td>
+          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;color:#2563eb;font-weight:bold;">${r.izin ?? 0}</td>
+          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;color:#7c3aed;font-weight:bold;">${r.sakit ?? 0}</td>
+          <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;color:#dc2626;font-weight:bold;">${r.alfa ?? 0}</td>
           <td style="border:1px solid #94a3b8;padding:6px 8px;text-align:center;font-weight:bold;">${escapeHtml(r.persen)}</td>
         </tr>
       `).join('');
@@ -1866,13 +1870,14 @@
       const totals = list.reduce((acc, r) => {
         acc.hadir += Number(r.hadir || 0);
         acc.terlambat += Number(r.terlambat || 0);
-        acc.izinSakit += Number(r.izinSakit || 0);
+        acc.izin += Number(r.izin || 0);
+        acc.sakit += Number(r.sakit || 0);
         acc.alfa += Number(r.alfa || 0);
         return acc;
-      }, { hadir: 0, terlambat: 0, izinSakit: 0, alfa: 0 });
+      }, { hadir: 0, terlambat: 0, izin: 0, sakit: 0, alfa: 0 });
 
       const totalAttendance = totals.hadir + totals.terlambat;
-      const totalAllRecords = totalAttendance + totals.izinSakit + totals.alfa;
+      const totalAllRecords = totalAttendance + totals.izin + totals.sakit + totals.alfa;
       const overallPct = totalAllRecords > 0 ? Math.round((totalAttendance / totalAllRecords) * 100) + '%' : '0%';
 
       const excelHtml = `
@@ -1899,10 +1904,10 @@
         <body style="font-family:Arial,sans-serif;font-size:11pt;">
           <table>
             <tr>
-              <td colspan="9" style="font-size:14pt;font-weight:bold;padding:4px 0;">REKAPITULASI KEHADIRAN SISWA</td>
+              <td colspan="10" style="font-size:14pt;font-weight:bold;padding:4px 0;">REKAPITULASI KEHADIRAN SISWA</td>
             </tr>
             <tr>
-              <td colspan="9" style="font-size:10pt;color:#475569;padding-bottom:8px;">
+              <td colspan="10" style="font-size:10pt;color:#475569;padding-bottom:8px;">
                 MTs Miftahun Najah / SMA Islam As-Salsabila &bull; Periode: ${escapeHtml(currentRekapPeriodType.toUpperCase())} (${escapeHtml(periodVal)}) &bull; Kelas: ${escapeHtml(kelas)}
               </td>
             </tr>
@@ -1914,7 +1919,8 @@
                 <th style="border:1px solid #142943;padding:8px;width:85px;">Kelas</th>
                 <th style="border:1px solid #142943;padding:8px;width:75px;">Hadir</th>
                 <th style="border:1px solid #142943;padding:8px;width:90px;">Terlambat</th>
-                <th style="border:1px solid #142943;padding:8px;width:90px;">Izin/Sakit</th>
+                <th style="border:1px solid #142943;padding:8px;width:75px;">Izin</th>
+                <th style="border:1px solid #142943;padding:8px;width:75px;">Sakit</th>
                 <th style="border:1px solid #142943;padding:8px;width:70px;">Alfa</th>
                 <th style="border:1px solid #142943;padding:8px;width:95px;">Persentase</th>
               </tr>
@@ -1925,13 +1931,14 @@
                 <td colspan="4" style="border:1px solid #94a3b8;padding:8px 10px;text-align:right;">TOTAL KESELURUHAN (${list.length} Siswa)</td>
                 <td style="border:1px solid #94a3b8;padding:8px;text-align:center;color:#059669;">${totals.hadir}</td>
                 <td style="border:1px solid #94a3b8;padding:8px;text-align:center;color:#d97706;">${totals.terlambat}</td>
-                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;color:#2563eb;">${totals.izinSakit}</td>
+                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;color:#2563eb;">${totals.izin}</td>
+                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;color:#7c3aed;">${totals.sakit}</td>
                 <td style="border:1px solid #94a3b8;padding:8px;text-align:center;color:#dc2626;">${totals.alfa}</td>
                 <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${overallPct}</td>
               </tr>
-              <tr><td colspan="9" style="height:12px;"></td></tr>
+              <tr><td colspan="10" style="height:12px;"></td></tr>
               <tr>
-                <td colspan="9" style="font-weight:bold;padding:4px 0;">RINGKASAN KETERANGAN ABSENSI:</td>
+                <td colspan="10" style="font-weight:bold;padding:4px 0;">RINGKASAN KETERANGAN ABSENSI:</td>
               </tr>
               <tr>
                 <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;background-color:#ecfdf5;font-weight:bold;color:#059669;">Hadir</td>
@@ -1942,8 +1949,12 @@
                 <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;font-weight:bold;">: ${totals.terlambat}</td>
               </tr>
               <tr>
-                <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;background-color:#eff6ff;font-weight:bold;color:#2563eb;">Izin / Sakit</td>
-                <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;font-weight:bold;">: ${totals.izinSakit}</td>
+                <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;background-color:#eff6ff;font-weight:bold;color:#2563eb;">Izin</td>
+                <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;font-weight:bold;">: ${totals.izin}</td>
+              </tr>
+              <tr>
+                <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;background-color:#f5f3ff;font-weight:bold;color:#7c3aed;">Sakit</td>
+                <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;font-weight:bold;">: ${totals.sakit}</td>
               </tr>
               <tr>
                 <td colspan="2" style="border:1px solid #94a3b8;padding:6px 8px;background-color:#fef2f2;font-weight:bold;color:#dc2626;">Alfa</td>
