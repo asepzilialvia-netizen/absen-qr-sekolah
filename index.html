@@ -830,10 +830,7 @@
       jamMasukBatas: '07:15',
       jamPulang: '14:00',
       weeklyHolidays: [0],
-      customHolidays: [
-        { date: '2026-12-25', name: 'Hari Raya Natal' },
-        { date: '2027-01-01', name: 'Tahun Baru Masehi' }
-      ]
+      customHolidays: []
     };
 
     const fallbackStudents = [
@@ -1146,6 +1143,8 @@
       document.getElementById('new-holiday-date').value = '';
       document.getElementById('new-holiday-name').value = '';
       renderCustomHolidayList();
+      checkTodayHolidayBanner();
+      persistHolidayChanges('Tanggal libur berhasil ditambahkan & disimpan.');
     }
 
     function removeCustomHolidayItem(index) {
@@ -1153,6 +1152,32 @@
       sorted.splice(index, 1);
       schoolSettings.customHolidays = sorted;
       renderCustomHolidayList();
+      checkTodayHolidayBanner();
+      persistHolidayChanges('Tanggal libur berhasil dihapus & disimpan.');
+    }
+
+    function persistHolidayChanges(successMsg) {
+      localStorage.setItem('absen_qr_school_settings', JSON.stringify(schoolSettings));
+      const fb = document.getElementById('settings-feedback');
+      if (isBackendConnected()) {
+        callBackend('saveSchoolSettings', { settings: schoolSettings })
+          .then(saved => {
+            if (saved) {
+              schoolSettings = saved;
+              localStorage.setItem('absen_qr_school_settings', JSON.stringify(schoolSettings));
+            }
+            if (fb) {
+              fb.classList.remove('hidden');
+              fb.className = 'p-4 rounded-xl text-xs sm:text-sm font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
+              fb.textContent = successMsg;
+            }
+          })
+          .catch(() => {});
+      } else if (fb) {
+        fb.classList.remove('hidden');
+        fb.className = 'p-4 rounded-xl text-xs sm:text-sm font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
+        fb.textContent = successMsg + ' (Mode Preview)';
+      }
     }
 
     function saveSchoolSettingsForm() {
