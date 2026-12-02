@@ -510,6 +510,7 @@
                       <th class="py-3.5 px-4">Status</th>
                       <th class="py-3.5 px-4">Masuk</th>
                       <th class="py-3.5 px-4">Pulang</th>
+                      <th class="py-3.5 px-4 text-right">WA Ortu</th>
                     </tr>
                   </thead>
                   <tbody id="dashboard-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -1585,7 +1586,7 @@
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Belum ada data murid untuk ditampilkan.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">Belum ada data murid untuk ditampilkan.</td></tr>`;
         return;
       }
 
@@ -1596,8 +1597,12 @@
           <td class="py-3.5 px-4">${getStatusBadge(s.status)}</td>
           <td class="py-3.5 px-4 text-xs font-medium text-slate-600">${s.masuk}</td>
           <td class="py-3.5 px-4 text-xs font-medium text-slate-600">${s.pulang}</td>
+          <td class="py-3.5 px-4 text-right">
+            ${s.waOrtu ? `<button type="button" onclick="sendStudentWhatsApp('${s.nis}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition cursor-pointer" title="Kirim Pemberitahuan WA ke Orang Tua"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i><span>Kirim WA</span></button>` : '<span class="text-[11px] text-slate-300">-</span>'}
+          </td>
         </tr>
       `).join('');
+      lucide.createIcons();
     }
 
     function getStatusBadge(status) {
@@ -1887,9 +1892,16 @@
         weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
       });
       const schoolTitle = student.sekolah || 'MTs Miftahun Najah / SMA Islam As-Salsabila';
+      const isAbsentUnexcused = student.status === 'Alfa' || student.status === 'Belum';
       const infoLine = customDetail
         ? customDetail
-        : `Status: *${student.status}* | Jam Masuk: *${student.masuk}* | Jam Pulang: *${student.pulang}*`;
+        : isAbsentUnexcused
+          ? `Status: *TIDAK HADIR TANPA KETERANGAN (${student.status.toUpperCase()})* — Belum melakukan pemindaian kehadiran hingga saat ini.`
+          : `Status: *${student.status}* | Jam Masuk: *${student.masuk}* | Jam Pulang: *${student.pulang}*`;
+
+      const closingNote = isAbsentUnexcused
+        ? `Mohon konfirmasi dari Bapak/Ibu terkait keberadaan/keterangan putra-putrinya hari ini. Terima kasih.`
+        : `Terima kasih atas perhatian Bapak/Ibu.`;
 
       const message =
         `Assalamu'alaikum Wr. Wb.\n` +
@@ -1900,7 +1912,7 @@
         `Sekolah : ${schoolTitle}\n` +
         `Hari/Tanggal : ${todayLabel}\n` +
         `Keterangan : ${infoLine}\n\n` +
-        `Terima kasih atas perhatian Bapak/Ibu.\n` +
+        `${closingNote}\n` +
         `_Sistem Informasi Absen QR Sekolah_`;
 
       const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`;
