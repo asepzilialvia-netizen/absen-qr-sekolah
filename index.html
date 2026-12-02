@@ -40,6 +40,11 @@
       border-radius: 9999px;
     }
     @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+      }
       body * {
         visibility: hidden;
       }
@@ -51,6 +56,10 @@
         left: 0;
         top: 0;
         width: 100%;
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 14px !important;
+        padding: 8px !important;
         background: white !important;
       }
       .no-print {
@@ -59,8 +68,13 @@
       .qr-card-item {
         break-inside: avoid;
         page-break-inside: avoid;
-        border: 1.5px solid #cbd5e1 !important;
+        border: 1.5px solid #94a3b8 !important;
         box-shadow: none !important;
+        background-color: #ffffff !important;
+      }
+      .qr-card-header {
+        background-color: #142943 !important;
+        color: #ffffff !important;
       }
     }
   </style>
@@ -2200,12 +2214,12 @@
 
       container.innerHTML = filtered.map(s => `
         <div class="qr-card-item bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between">
-          <div class="bg-[#142943] text-white px-5 py-4 flex items-center justify-between gap-2">
+          <div class="qr-card-header bg-[#142943] text-white px-5 py-4 flex items-center justify-between gap-2">
             <div class="min-w-0">
               <p class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">Kartu Pelajar &amp; Absensi</p>
               <h4 class="text-sm font-bold mt-0.5 truncate">${s.sekolah || 'Absen QR Sekolah'}</h4>
             </div>
-            <span class="px-2.5 py-1 bg-white/10 rounded-lg text-xs font-bold flex-shrink-0">Kelas ${s.kelas}</span>
+            <span class="px-2.5 py-1 bg-white/15 rounded-lg text-xs font-bold flex-shrink-0">Kelas ${s.kelas}</span>
           </div>
           <div class="p-5 flex items-center gap-4">
             <div class="p-2 bg-slate-50 border border-slate-200 rounded-xl flex-shrink-0">
