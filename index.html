@@ -6,8 +6,8 @@
   <title>Absen QR Sekolah - Manajemen Kehadiran</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Lucide Icons dengan Fallback CDN Otomatis -->
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js'"></script>
   <!-- QRious untuk Generate QR Code Siswa -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
   <!-- HTML5-QRCode untuk Scan Kamera Live & Gambar -->
@@ -981,6 +981,15 @@
 
   <!-- ==================== LOGIKA JAVASCRIPT ==================== -->
   <script>
+    // Helper aman untuk merender ikon Lucide agar tidak error jika CDN lambat/offline
+    function refreshIcons() {
+      try {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      } catch (e) {}
+    }
+
     const DEFAULT_GAS_WEBAPP_URL = '';
     const isGAS = typeof google !== 'undefined' && google.script && google.script.run;
 
@@ -1125,7 +1134,7 @@
       cancelBtn.classList.toggle('hidden', !showCancel);
       modalConfirmCallback = onConfirm;
       document.getElementById('custom-modal').classList.remove('hidden');
-      lucide.createIcons();
+      refreshIcons();
     }
 
     function closeCustomModal(confirmed = false) {
@@ -1142,7 +1151,7 @@
     document.getElementById('modal-confirm-btn').onclick = () => closeCustomModal(true);
 
     document.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
+      refreshIcons();
       updateHeaderDate();
       initPeriodDefaults();
       updateConnectionBadges();
@@ -1209,7 +1218,7 @@
           .then(res => {
             btn.disabled = false;
             btn.innerHTML = '<span>Masuk Sekarang</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
-            lucide.createIcons();
+            refreshIcons();
             if (res && res.success) {
               sessionStorage.setItem('absen_qr_user', JSON.stringify(res.user));
               enterApp(res.user);
@@ -1221,6 +1230,7 @@
           .catch(err => {
             btn.disabled = false;
             btn.innerHTML = '<span>Masuk Sekarang</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
+            refreshIcons();
             errText.textContent = 'Gagal terhubung ke Google Sheets: ' + err.message;
             errBox.classList.remove('hidden');
           });
@@ -1228,7 +1238,7 @@
         setTimeout(() => {
           btn.disabled = false;
           btn.innerHTML = '<span>Masuk Sekarang</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
-          lucide.createIcons();
+          refreshIcons();
           const matched = teacherAccounts.find(
             a => a.username.toLowerCase() === username.toLowerCase() && a.password === password
           );
@@ -1318,7 +1328,7 @@
           </button>
         </div>
       `).join('');
-      lucide.createIcons();
+      refreshIcons();
     }
 
     function persistSchoolSettingsQuietly(showNotice = false) {
@@ -1406,7 +1416,7 @@
             fb.classList.remove('hidden');
             fb.className = 'p-4 rounded-xl text-xs sm:text-sm font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
             fb.textContent = 'Pengaturan jam sekolah dan kalender hari libur berhasil disimpan ke Google Sheets!';
-            lucide.createIcons();
+            refreshIcons();
           })
           .catch(err => {
             btn.disabled = false;
@@ -1414,7 +1424,7 @@
             fb.classList.remove('hidden');
             fb.className = 'p-4 rounded-xl text-xs sm:text-sm font-medium bg-red-50 text-red-700 border border-red-200';
             fb.textContent = 'Gagal menyimpan pengaturan: ' + err.message;
-            lucide.createIcons();
+            refreshIcons();
           });
       } else {
         btn.disabled = false;
@@ -1423,7 +1433,7 @@
         fb.classList.remove('hidden');
         fb.className = 'p-4 rounded-xl text-xs sm:text-sm font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
         fb.textContent = 'Pengaturan jam sekolah & hari libur tersimpan (Mode Preview).';
-        lucide.createIcons();
+        refreshIcons();
       }
     }
 
@@ -1550,7 +1560,7 @@
         if (studentsData.length === 0 && isBackendConnected()) fetchInitialData();
         else renderMasterSiswaTable();
       }
-      lucide.createIcons();
+      refreshIcons();
     }
 
     // ==================== DASHBOARD & STATUS ====================
@@ -1602,7 +1612,7 @@
           </td>
         </tr>
       `).join('');
-      lucide.createIcons();
+      refreshIcons();
     }
 
     function getStatusBadge(status) {
@@ -1668,7 +1678,7 @@
           </td>
         </tr>
       `).join('');
-      lucide.createIcons();
+      refreshIcons();
     }
 
     function updateManualStatus(nis, newStatus) {
@@ -1836,7 +1846,7 @@
           ${student.waOrtu ? `<button type="button" onclick="sendStudentWhatsApp('${student.nis}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Kirim WA Ortu</button>` : ''}
         </div>
       `;
-      lucide.createIcons();
+      refreshIcons();
 
       updateLastScanCard(student, detailMsg);
       persistAttendance(student);
@@ -2222,7 +2232,7 @@
           new QRious({ element: canvas, value: s.nis, size: 96 });
         }
       });
-      lucide.createIcons();
+      refreshIcons();
     }
 
     function printSingleCard(nis) {
@@ -2339,7 +2349,7 @@
       document.getElementById('edit-student-wa').value = student.waOrtu || '';
       document.getElementById('edit-student-sekolah').value = student.sekolah || '';
       document.getElementById('edit-student-modal').classList.remove('hidden');
-      lucide.createIcons();
+      refreshIcons();
     }
 
     function closeEditStudentModal() {
@@ -2456,7 +2466,7 @@
           </td>
         </tr>
       `).join('');
-      lucide.createIcons();
+      refreshIcons();
     }
 
     // ==================== MODUL KENAIKAN KELAS / PINDAH KELAS MASSAL ====================
@@ -2472,7 +2482,7 @@
       document.getElementById('promote-select-all').checked = true;
       renderPromoteStudentList();
       document.getElementById('promote-class-modal').classList.remove('hidden');
-      lucide.createIcons();
+      refreshIcons();
     }
 
     function closePromoteClassModal() {
@@ -2625,7 +2635,7 @@
           </td>
         </tr>
       `).join('');
-      lucide.createIcons();
+      refreshIcons();
     }
 
     function editTeacherAccount(username) {
