@@ -620,10 +620,15 @@
                 <h2 class="font-bold text-slate-800 text-lg">Data Kehadiran Harian Lengkap</h2>
                 <p class="text-xs text-slate-500 mt-0.5">Ubah status kehadiran murid secara manual jika terdapat izin, sakit, atau koreksi.</p>
               </div>
-              <div class="relative w-full sm:w-64">
-                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5"></i>
-                <input type="text" id="search-kehadiran" oninput="renderKehadiranTable()" placeholder="Cari nama atau NISN..."
-                  class="w-full pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+                <select id="filter-kehadiran-kelas" onchange="renderKehadiranTable()" class="border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                  <option value="Semua">Semua Kelas</option>
+                </select>
+                <div class="relative w-full sm:w-64">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5"></i>
+                  <input type="text" id="search-kehadiran" oninput="renderKehadiranTable()" placeholder="Cari nama atau NISN..."
+                    class="w-full pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
               </div>
             </div>
             <div class="overflow-x-auto">
@@ -811,9 +816,14 @@
                   <h3 class="font-bold text-slate-800 text-base">Daftar Siswa Terdaftar</h3>
                   <p class="text-xs text-slate-400 mt-0.5" id="master-siswa-count">Total: 8 siswa terdaftar</p>
                 </div>
-                <div class="relative w-full sm:w-56">
-                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
-                  <input type="text" id="search-siswa-input" oninput="renderMasterSiswaTable()" placeholder="Cari NISN, nama, sekolah..." class="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                  <select id="filter-siswa-kelas" onchange="renderMasterSiswaTable()" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                    <option value="Semua">Semua Kelas</option>
+                  </select>
+                  <div class="relative w-full sm:w-52">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                    <input type="text" id="search-siswa-input" oninput="renderMasterSiswaTable()" placeholder="Cari NISN, nama, sekolah..." class="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  </div>
                 </div>
               </div>
 
@@ -1521,7 +1531,7 @@
 
     function populateKelasDropdowns() {
       const classes = [...new Set(studentsData.map(s => s.kelas))].sort();
-      ['filter-kartu-kelas', 'rekap-kelas-filter'].forEach(elId => {
+      ['filter-kartu-kelas', 'rekap-kelas-filter', 'filter-kehadiran-kelas', 'filter-siswa-kelas'].forEach(elId => {
         const sel = document.getElementById(elId);
         if (!sel) return;
         const currentVal = sel.value;
@@ -1657,12 +1667,16 @@
     // ==================== KEHADIRAN LENGKAP & UBAH STATUS MANUAL ====================
     function renderKehadiranTable() {
       const query = document.getElementById('search-kehadiran').value.toLowerCase();
+      const kelasFilterEl = document.getElementById('filter-kehadiran-kelas');
+      const kelasFilter = kelasFilterEl ? kelasFilterEl.value : 'Semua';
       const tbody = document.getElementById('kehadiran-tbody');
-      const filtered = studentsData.filter(s =>
-        s.nama.toLowerCase().includes(query) ||
-        s.nis.toLowerCase().includes(query) ||
-        s.kelas.toLowerCase().includes(query)
-      );
+      const filtered = studentsData.filter(s => {
+        const matchKelas = kelasFilter === 'Semua' || s.kelas === kelasFilter;
+        const matchQuery = s.nama.toLowerCase().includes(query) ||
+          s.nis.toLowerCase().includes(query) ||
+          s.kelas.toLowerCase().includes(query);
+        return matchKelas && matchQuery;
+      });
 
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">Data murid tidak ditemukan.</td></tr>`;
@@ -2441,13 +2455,20 @@
     function renderMasterSiswaTable() {
       const searchEl = document.getElementById('search-siswa-input');
       const query = searchEl ? searchEl.value.toLowerCase() : '';
-      const filtered = studentsData.filter(s =>
-        s.nis.toLowerCase().includes(query) ||
-        s.nama.toLowerCase().includes(query) ||
-        s.kelas.toLowerCase().includes(query) ||
-        (s.sekolah || '').toLowerCase().includes(query)
-      );
-      document.getElementById('master-siswa-count').textContent = `Total: ${studentsData.length} siswa terdaftar`;
+      const kelasFilterEl = document.getElementById('filter-siswa-kelas');
+      const kelasFilter = kelasFilterEl ? kelasFilterEl.value : 'Semua';
+      const filtered = studentsData.filter(s => {
+        const matchKelas = kelasFilter === 'Semua' || s.kelas === kelasFilter;
+        const matchQuery = s.nis.toLowerCase().includes(query) ||
+          s.nama.toLowerCase().includes(query) ||
+          s.kelas.toLowerCase().includes(query) ||
+          (s.sekolah || '').toLowerCase().includes(query);
+        return matchKelas && matchQuery;
+      });
+      const countLabel = kelasFilter === 'Semua'
+        ? `Total: ${studentsData.length} siswa terdaftar`
+        : `Menampilkan ${filtered.length} siswa di Kelas ${kelasFilter} (dari total ${studentsData.length} siswa)`;
+      document.getElementById('master-siswa-count').textContent = countLabel;
       const tbody = document.getElementById('master-siswa-tbody');
 
       if (filtered.length === 0) {
