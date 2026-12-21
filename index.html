@@ -543,6 +543,8 @@
               </div>
               <h2 class="text-xl font-bold text-slate-800">Pemindai Absensi QR Murid</h2>
               <p class="text-xs text-slate-500 mt-1">Gunakan kamera langsung, unggah gambar kartu QR, atau ketik NISN murid.</p>
+            </div>
+
             <div class="w-full mb-4 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-blue-50/70 border border-blue-100 text-xs text-slate-700">
               <label class="font-semibold flex items-center gap-2 text-blue-900 cursor-pointer">
                 <input type="checkbox" id="voice-feedback-toggle" onchange="toggleVoiceFeedback(this.checked)" class="accent-blue-600 w-4 h-4 cursor-pointer">
@@ -565,14 +567,6 @@
                 <i data-lucide="keyboard" class="w-3.5 h-3.5"></i> Input / Scanner USB
               </button>
             </div>
-
-            <label class="w-full mb-4 flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-blue-50/70 border border-blue-100 text-xs text-slate-700 cursor-pointer">
-              <span class="font-semibold flex items-center gap-2 text-blue-900">
-                <i data-lucide="volume-2" class="w-4 h-4 text-blue-600"></i>
-                Suara otomatis saat siswa scan QR ("Telah Absen")
-              </span>
-              <input type="checkbox" id="voice-feedback-toggle" onchange="toggleVoiceFeedback(this.checked)" class="accent-blue-600 w-4 h-4 cursor-pointer">
-            </label>
 
             <div id="panel-src-camera" class="space-y-3 mb-4">
               <div id="camera-blocked-notice" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1.5">
@@ -1939,35 +1933,42 @@
 
     function speakAttendanceNotification(text, forceSpeak = false) {
       if ((!voiceFeedbackEnabled && !forceSpeak) || !text) return;
+
+      // Utamakan suara Google TTS Bahasa Indonesia agar jernih di semua HP Android & Laptop
+      try {
+        const ttsUrl = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=id&client=tw-ob&q=' + encodeURIComponent(text);
+        const audio = new Audio(ttsUrl);
+        audio.volume = 1;
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(() => {
+            // Fallback ke Web Speech API bawaan browser jika audio online diblokir
+            fallbackSpeechSynthesis(text);
+          });
+        }
+      } catch (e) {
+        fallbackSpeechSynthesis(text);
+      }
+    }
+
+    function fallbackSpeechSynthesis(text) {
       try {
         if ('speechSynthesis' in window) {
           const synth = window.speechSynthesis;
           if (synth.paused) synth.resume();
           synth.cancel();
 
-          const doSpeak = () => {
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'id-ID';
-            utterance.rate = 0.95;
-            utterance.pitch = 1;
-            utterance.volume = 1;
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = 'id-ID';
+          utterance.rate = 0.95;
+          utterance.pitch = 1;
+          utterance.volume = 1;
 
-            const voices = synth.getVoices() || [];
-            const idVoice = voices.find(v => (v.lang || '').toLowerCase().includes('id'));
-            if (idVoice) utterance.voice = idVoice;
+          const voices = synth.getVoices() || [];
+          const idVoice = voices.find(v => (v.lang || '').toLowerCase().includes('id'));
+          if (idVoice) utterance.voice = idVoice;
 
-            synth.speak(utterance);
-          };
-
-          if ((synth.getVoices() || []).length === 0) {
-            synth.onvoiceschanged = () => {
-              synth.onvoiceschanged = null;
-              doSpeak();
-            };
-            setTimeout(doSpeak, 150);
-          } else {
-            doSpeak();
-          }
+          synth.speak(utterance);
         }
       } catch (e) {}
     }
