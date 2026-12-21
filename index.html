@@ -1934,18 +1934,70 @@
     function speakAttendanceNotification(text, forceSpeak = false) {
       if ((!voiceFeedbackEnabled && !forceSpeak) || !text) return;
 
-      // Utamakan suara Google TTS Bahasa Indonesia agar jernih di semua HP Android & Laptop
+      // 1. Coba Web Speech API (paling responsif & offline di Android Chrome / Desktop)
+      if (trySpeechSynthesis(text)) return;
+
+      // 2. Jika Web Speech API tidak tersedia, gunakan Google TTS dengan no-referrer
+      tryGoogleTtsAudio(text);
+    }
+
+    function tryGoogleTtsAudio(text) {
       try {
-        const ttsUrl = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=id&client=tw-ob&q=' + encodeURIComponent(text);
-        const audio = new Audio(ttsUrl);
-        audio.volume = 1;
-        const playPromise = audio.play();
-        if (playPromise !== undefined) {
-          playPromise.catch(() => {
-            // Fallback ke Web Speech API bawaan browser jika audio online diblokir
-            fallbackSpeechSynthesis(text);
+        const ttsUrl = 'https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=id&client=gtx&q=' + encodeURIComponent(text);
+        let audioEl = document.getElementById('absen-tts-audio');
+        if (!audioEl) {
+          audioEl = document.createElement('audio');
+          audioEl.id = 'absen-tts-audio';
+          audioEl.setAttribute('referrerpolicy', 'no-referrer');
+          audioEl.preload = 'auto';
+          document.body.appendChild(audioEl);
+        }
+        audioEl.src = ttsUrl;
+        audioEl.volume = 1;
+        const p = audioEl.play();
+        if (p !== undefined) {
+          p.catch(() => {
+            // Jika audio online diblokir browser, pastikan minimal bunyi beep ganda terdengar
+            playBeepSound();
           });
         }
+      } catch (e) {
+        playBeepSound();
+      }
+    }
+
+    function trySpeechSynthesis(text) {
+      try {
+        if (!('speechSynthesis' in window)) return false;
+        const synth = window.speechSynthesis;
+        if (synth.paused) synth.resume();
+        synth.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'id-ID';
+        utterance.rate = 0.95;
+        utterance.pitch = 1;
+        utterance.volume = 1;
+
+        const voices = synth.getVoices() || [];
+        const idVoice = voices.find(v => (v.lang || '').toLowerCase().includes('id'));
+        if (idVoice) {
+          utterance.voice = idVoice;
+        }
+
+        // Jika error atau tidak selesai bicara, otomatis fallback ke Google TTS
+        utterance.onerror = () => tryGoogleTtsAudio(text);
+
+        synth.speak(utterance);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function fallbackSpeechSynthesis(text) {
+      trySpeechSynthesis(text);
+    }
       } catch (e) {
         fallbackSpeechSynthesis(text);
       }
