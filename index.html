@@ -566,6 +566,14 @@
               </button>
             </div>
 
+            <label class="w-full mb-4 flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-blue-50/70 border border-blue-100 text-xs text-slate-700 cursor-pointer">
+              <span class="font-semibold flex items-center gap-2 text-blue-900">
+                <i data-lucide="volume-2" class="w-4 h-4 text-blue-600"></i>
+                Suara otomatis saat siswa scan QR ("Telah Absen")
+              </span>
+              <input type="checkbox" id="voice-feedback-toggle" onchange="toggleVoiceFeedback(this.checked)" class="accent-blue-600 w-4 h-4 cursor-pointer">
+            </label>
+
             <div id="panel-src-camera" class="space-y-3 mb-4">
               <div id="camera-blocked-notice" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1.5">
                 <p class="font-bold flex items-center gap-1.5"><i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i> Akses Kamera Dibatasi Browser / Iframe</p>
@@ -1127,6 +1135,7 @@
     let lastScannedStudentObj = null;
     let lastScannedDetailStr = '';
     let autoOpenWaOnScan = localStorage.getItem('absen_qr_auto_wa') === '1';
+    let voiceFeedbackEnabled = localStorage.getItem('absen_qr_voice_enabled') !== '0';
     let teacherAccounts = [
       { username: 'admin', password: '123456', nama: 'Admin Sekolah', role: 'Administrator' },
       { username: 'guru5a', password: '123456', nama: 'Wali Kelas 5A', role: 'Guru Kelas 5A' }
@@ -1200,6 +1209,8 @@
       }
       const waToggle = document.getElementById('auto-open-wa-toggle');
       if (waToggle) waToggle.checked = autoOpenWaOnScan;
+      const voiceToggle = document.getElementById('voice-feedback-toggle');
+      if (voiceToggle) voiceToggle.checked = voiceFeedbackEnabled;
     });
 
     function updateHeaderDate() {
@@ -1848,11 +1859,13 @@
       if (!student) {
         fb.className = 'p-4 rounded-xl text-xs sm:text-sm font-medium bg-red-50 text-red-700 border border-red-200';
         fb.textContent = `Kode QR / NISN "${cleanCode}" tidak ditemukan dalam daftar murid.`;
+        speakAttendanceNotification('Maaf, kartu QR tidak ditemukan');
         return;
       }
 
       const timeStr = getCurrentTimeStr();
       let detailMsg = '';
+      let speechMsg = '';
 
       if (currentScanMode === 'masuk') {
         const batasJam = schoolSettings.jamMasukBatas || '07:15';
@@ -1860,12 +1873,18 @@
         student.status = isLate ? 'Terlambat' : 'Hadir';
         student.masuk = timeStr;
         detailMsg = `${student.status} tercatat pukul ${timeStr} (batas ${batasJam})`;
+        speechMsg = isLate
+          ? `${student.nama}, telah absen masuk. Terlambat.`
+          : `${student.nama}, telah absen masuk. Terima kasih.`;
       } else {
         if (student.masuk === '-') student.masuk = timeStr;
         if (student.status === 'Belum') student.status = 'Hadir';
         student.pulang = timeStr;
         detailMsg = `Pulang tercatat pukul ${timeStr}`;
+        speechMsg = `${student.nama}, telah absen pulang. Hati-hati di jalan.`;
       }
+
+      speakAttendanceNotification(speechMsg);
 
       fb.className = 'p-4 rounded-xl text-xs sm:text-sm font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
       fb.innerHTML = `
@@ -1905,87 +1924,30 @@
       localStorage.setItem('absen_qr_auto_wa', autoOpenWaOnScan ? '1' : '0');
     }
 
-    function formatWaNumber(rawPhone) {
-      let digits = String(rawPhone || '').replace(/\D/g, '');
-      if (!digits) return '';
-      if (digits.startsWith('0')) digits = '62' + digits.slice(1);
-      else if (digits.startsWith('8')) digits = '62' + digits;
-      return digits;
-    }
-
-    function sendStudentWhatsApp(nis, customDetail = '') {
-      const student = studentsData.find(s => s.nis === nis);
-      if (!student) return;
-      const waPhone = formatWaNumber(student.waOrtu);
-      if (!waPhone) {
-        showCustomModal({
-          title: 'Nomor WA Ortu Belum Tersedia',
-          message: `Nomor WhatsApp orang tua untuk siswa "${student.nama}" belum diisi pada menu Data Siswa.`,
-          confirmText: 'Mengerti'
-        });
-        return;
-      }
-
-      const todayLabel = new Date().toLocaleDateString('id-ID', {
-        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-      });
-      const schoolTitle = student.sekolah || 'MTs Miftahun Najah / SMA Islam As-Salsabila';
-      const isAbsentUnexcused = student.status === 'Alfa' || student.status === 'Belum';
-      const infoLine = customDetail
-        ? customDetail
-        : isAbsentUnexcused
-          ? `Status: *TIDAK HADIR TANPA KETERANGAN (${student.status.toUpperCase()})* — Belum melakukan pemindaian kehadiran hingga saat ini.`
-          : `Status: *${student.status}* | Jam Masuk: *${student.masuk}* | Jam Pulang: *${student.pulang}*`;
-
-      const closingNote = isAbsentUnexcused
-        ? `Mohon konfirmasi dari Bapak/Ibu terkait keberadaan/keterangan putra-putrinya hari ini. Terima kasih.`
-        : `Terima kasih atas perhatian Bapak/Ibu.`;
-
-      const message =
-        `Assalamu'alaikum Wr. Wb.\n` +
-        `Yth. Bapak/Ibu Orang Tua/Wali dari:\n\n` +
-        `Nama Siswa : *${student.nama}*\n` +
-        `NISN : ${student.nis}\n` +
-        `Kelas : ${student.kelas}\n` +
-        `Sekolah : ${schoolTitle}\n` +
-        `Hari/Tanggal : ${todayLabel}\n` +
-        `Keterangan : ${infoLine}\n\n` +
-        `${closingNote}\n` +
-        `_Sistem Informasi Absen QR Sekolah_`;
-
-      const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`;
-      window.open(waUrl, '_blank', 'noopener');
-    }
-
-    function sendLastScanWhatsApp() {
-      if (lastScannedStudentObj) {
-        sendStudentWhatsApp(lastScannedStudentObj.nis, lastScannedDetailStr);
+    function toggleVoiceFeedback(checked) {
+      voiceFeedbackEnabled = Boolean(checked);
+      localStorage.setItem('absen_qr_voice_enabled', voiceFeedbackEnabled ? '1' : '0');
+      if (voiceFeedbackEnabled) {
+        speakAttendanceNotification('Suara notifikasi absen diaktifkan.');
       }
     }
 
-    function persistAttendance(student) {
-      if (isBackendConnected()) {
-        callBackend('saveAttendanceRecord', { student, mode: currentScanMode })
-          .catch(err => console.error('Gagal menyimpan ke Sheets:', err));
-      }
-    }
-
-    function getCurrentTimeStr() {
-      const now = new Date();
-      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    }
-
-    function playBeepSound() {
+    function speakAttendanceNotification(text) {
+      if (!voiceFeedbackEnabled || !text) return;
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.frequency.value = 880;
-        gain.gain.value = 0.1;
-        osc.start();
-        setTimeout(() => osc.stop(), 120);
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = 'id-ID';
+          utterance.rate = 0.98;
+          utterance.pitch = 1;
+
+          const voices = window.speechSynthesis.getVoices();
+          const idVoice = voices.find(v => (v.lang || '').toLowerCase().includes('id'));
+          if (idVoice) utterance.voice = idVoice;
+
+          window.speechSynthesis.speak(utterance);
+        }
       } catch (e) {}
     }
 
