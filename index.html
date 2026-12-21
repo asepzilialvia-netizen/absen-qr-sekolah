@@ -543,14 +543,14 @@
               </div>
               <h2 class="text-xl font-bold text-slate-800">Pemindai Absensi QR Murid</h2>
               <p class="text-xs text-slate-500 mt-1">Gunakan kamera langsung, unggah gambar kartu QR, atau ketik NISN murid.</p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3 mb-5">
-              <button type="button" onclick="setScanMode('masuk')" id="btn-mode-masuk" class="py-2.5 px-4 rounded-xl text-xs font-bold bg-[#2563eb] text-white shadow-sm transition cursor-pointer">
-                Absen Masuk (Tiba)
-              </button>
-              <button type="button" onclick="setScanMode('pulang')" id="btn-mode-pulang" class="py-2.5 px-4 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
-                Absen Pulang
+            <div class="w-full mb-4 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-blue-50/70 border border-blue-100 text-xs text-slate-700">
+              <label class="font-semibold flex items-center gap-2 text-blue-900 cursor-pointer">
+                <input type="checkbox" id="voice-feedback-toggle" onchange="toggleVoiceFeedback(this.checked)" class="accent-blue-600 w-4 h-4 cursor-pointer">
+                <i data-lucide="volume-2" class="w-4 h-4 text-blue-600"></i>
+                Suara otomatis saat siswa scan QR ("Telah Absen")
+              </label>
+              <button type="button" onclick="testVoiceSound()" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition cursor-pointer flex items-center gap-1">
+                <i data-lucide="play" class="w-3 h-3"></i> Tes Suara
               </button>
             </div>
 
@@ -1928,26 +1928,64 @@
       voiceFeedbackEnabled = Boolean(checked);
       localStorage.setItem('absen_qr_voice_enabled', voiceFeedbackEnabled ? '1' : '0');
       if (voiceFeedbackEnabled) {
-        speakAttendanceNotification('Suara notifikasi absen diaktifkan.');
+        speakAttendanceNotification('Suara notifikasi absen diaktifkan.', true);
       }
     }
 
-    function speakAttendanceNotification(text) {
-      if (!voiceFeedbackEnabled || !text) return;
+    function testVoiceSound() {
+      playBeepSound();
+      speakAttendanceNotification('Tes suara berhasil. Alya Putri, telah absen masuk.', true);
+    }
+
+    function speakAttendanceNotification(text, forceSpeak = false) {
+      if ((!voiceFeedbackEnabled && !forceSpeak) || !text) return;
       try {
         if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(text);
-          utterance.lang = 'id-ID';
-          utterance.rate = 0.98;
-          utterance.pitch = 1;
+          const synth = window.speechSynthesis;
+          if (synth.paused) synth.resume();
+          synth.cancel();
 
-          const voices = window.speechSynthesis.getVoices();
-          const idVoice = voices.find(v => (v.lang || '').toLowerCase().includes('id'));
-          if (idVoice) utterance.voice = idVoice;
+          const doSpeak = () => {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'id-ID';
+            utterance.rate = 0.95;
+            utterance.pitch = 1;
+            utterance.volume = 1;
 
-          window.speechSynthesis.speak(utterance);
+            const voices = synth.getVoices() || [];
+            const idVoice = voices.find(v => (v.lang || '').toLowerCase().includes('id'));
+            if (idVoice) utterance.voice = idVoice;
+
+            synth.speak(utterance);
+          };
+
+          if ((synth.getVoices() || []).length === 0) {
+            synth.onvoiceschanged = () => {
+              synth.onvoiceschanged = null;
+              doSpeak();
+            };
+            setTimeout(doSpeak, 150);
+          } else {
+            doSpeak();
+          }
         }
+      } catch (e) {}
+    }
+
+    function playBeepSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.12);
       } catch (e) {}
     }
 
