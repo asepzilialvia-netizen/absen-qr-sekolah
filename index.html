@@ -105,6 +105,11 @@
         </div>
 
         <div class="flex items-center gap-2">
+          <!-- Jam Digital Real-Time -->
+          <div id="live-clock-widget" class="hidden md:flex flex-col items-end px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 mr-1">
+            <span id="live-clock-time" class="text-xs font-extrabold text-slate-900 tabular-nums leading-tight">--:--:-- WIB</span>
+            <span id="live-clock-date" class="text-[10px] font-semibold text-slate-500 leading-tight">Memuat tanggal...</span>
+          </div>
           <button onclick="loadAttendanceData()" title="Sinkronkan Data"
             class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
@@ -1314,7 +1319,31 @@
     }
 
     // ==================== INISIALISASI ====================
+    function startLiveClock() {
+      const timeEl = document.getElementById('live-clock-time');
+      const dateEl = document.getElementById('live-clock-date');
+      if (!timeEl || !dateEl) return;
+
+      const updateClock = () => {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const ss = String(now.getSeconds()).padStart(2, '0');
+        timeEl.textContent = `${hh}:${mm}:${ss} WIB`;
+        dateEl.textContent = now.toLocaleDateString('id-ID', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric'
+        });
+      };
+
+      updateClock();
+      setInterval(updateClock, 1000);
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+      startLiveClock();
       document.getElementById('api-url-input').value = currentApiUrl;
       updateApiBadge();
       document.getElementById('api-url-input').addEventListener('input', updateApiBadge);
