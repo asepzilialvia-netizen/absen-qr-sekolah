@@ -7,13 +7,13 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script defer src="https://unpkg.com/lucide@latest"></script>
   <!-- HTML5 QR Code Scanner -->
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <!-- QR Code Generator -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- SheetJS untuk Ekspor Excel -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
     body {
@@ -440,6 +440,7 @@
     // State Global
     const STORAGE_KEY_API = 'absen_qr_api_url';
     const STORAGE_KEY_USER = 'absen_qr_user';
+    const STORAGE_KEY_STUDENTS_CACHE = 'absen_qr_students_cache';
     let currentApiUrl = localStorage.getItem(STORAGE_KEY_API) || '';
     let currentUser = null;
     let studentsData = [];
@@ -493,6 +494,20 @@
       return clean;
     }
 
+    // Helper Badge Status API di Halaman Login
+    function updateApiBadge() {
+      const val = document.getElementById('api-url-input').value.trim();
+      const badge = document.getElementById('api-status-badge');
+      if (!badge) return;
+      if (val && val.includes('script.google.com')) {
+        badge.textContent = 'Terhubung Sheets';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+      } else {
+        badge.textContent = 'Mode Preview';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
+      }
+    }
+
     // Panggilan API ke Google Apps Script
     async function callBackendApi(action, payload = {}) {
       if (!currentApiUrl) throw new Error('Mode Preview');
@@ -502,36 +517,42 @@
         body: JSON.stringify({ action, ...payload })
       });
       const json = await res.json();
-      if (!json.ok) throw new Error(json.error || 'Terjadi kesalahan pada server.');
+      if (!json.ok) {
+        throw new Error(json.error || 'Terjadi kesalahan pada server Google Sheets.');
+      }
       return json.data;
     }
 
-    // Update Badge Status API di Halaman Login
-    function updateApiBadge() {
-      const badge = document.getElementById('api-status-badge');
-      const url = document.getElementById('api-url-input').value.trim();
-      if (url && url.includes('script.google.com')) {
-        badge.textContent = 'Siap Terhubung';
-        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
-      } else {
-        badge.textContent = 'Mode Preview';
-        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
-      }
-    }
-
-    // Mengambil Data Siswa & Kehadiran Hari Ini (dari Google Sheets atau Mode Preview)
+    // Mengambil Data Siswa & Kehadiran Hari Ini (Instan dari Cache + Sinkronisasi Latar Belakang)
     async function loadAttendanceData() {
+      // 1. Tampilkan data cache lokal secara instan agar tidak ada jeda loading kosong
+      try {
+        const cached = localStorage.getItem(STORAGE_KEY_STUDENTS_CACHE);
+        if (cached && studentsData.length === 0) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            studentsData = parsed;
+            updateClassDropdowns();
+            renderAllViews();
+          }
+        }
+      } catch (e) {}
+
+      // 2. Sinkronisasi data terbaru dari Google Sheets di latar belakang
       try {
         if (currentApiUrl) {
           const data = await callBackendApi('getAttendanceData');
           studentsData = Array.isArray(data) ? data : [];
-          showToast(`Berhasil memuat ${studentsData.length} data siswa dari Google Sheets.`, 'success');
+          try {
+            localStorage.setItem(STORAGE_KEY_STUDENTS_CACHE, JSON.stringify(studentsData));
+          } catch (e) {}
+          showToast(`Data tersinkron (${studentsData.length} siswa).`, 'success');
         } else {
           studentsData = DEMO_STUDENTS.map(s => ({ ...s }));
         }
       } catch (err) {
-        showToast('Gagal memuat dari Google Sheets: ' + err.message, 'error');
         if (studentsData.length === 0) {
+          showToast('Gagal memuat dari Google Sheets: ' + err.message, 'error');
           studentsData = DEMO_STUDENTS.map(s => ({ ...s }));
         }
       }
@@ -1090,22 +1111,41 @@
     async function handleSaveStudent(e) {
       e.preventDefault();
       const origNis = document.getElementById('modal-orig-nis').value.trim();
+      const existingStudent = origNis ? studentsData.find(s => s.nis === origNis) : null;
       const studentObj = {
         nis: document.getElementById('modal-nis').value.trim(),
         nama: document.getElementById('modal-nama').value.trim(),
         kelas: document.getElementById('modal-kelas').value.trim(),
         waOrtu: normalizeWaNumber(document.getElementById('modal-wa').value.trim()),
-        status: 'Belum',
-        masuk: '-',
-        pulang: '-'
+        status: existingStudent ? existingStudent.status : 'Belum',
+        masuk: existingStudent ? existingStudent.masuk : '-',
+        pulang: existingStudent ? existingStudent.pulang : '-'
       };
 
       try {
         if (origNis) {
-          if (currentApiUrl) await callBackendApi('updateStudentInSheet', { originalNis: origNis, updatedStudent: studentObj });
+          if (currentApiUrl) {
+            await callBackendApi('updateStudentInSheet', {
+              originalNis: origNis,
+              updatedStudent: {
+                nis: studentObj.nis,
+                nama: studentObj.nama,
+                kelas: studentObj.kelas,
+                waOrtu: studentObj.waOrtu
+              }
+            });
+          }
           const idx = studentsData.findIndex(s => s.nis === origNis);
-          if (idx > -1) studentsData[idx] = { ...studentsData[idx], ...studentObj };
-          showToast('Data siswa diperbarui!', 'success');
+          if (idx > -1) {
+            studentsData[idx] = {
+              ...studentsData[idx],
+              nis: studentObj.nis,
+              nama: studentObj.nama,
+              kelas: studentObj.kelas,
+              waOrtu: studentObj.waOrtu
+            };
+          }
+          showToast('Data siswa diperbarui (data absensi tetap aman)!', 'success');
         } else {
           if (currentApiUrl) await callBackendApi('addStudentsToSheet', { students: [studentObj] });
           studentsData.push(studentObj);
