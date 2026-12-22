@@ -1957,7 +1957,6 @@
         const p = audioEl.play();
         if (p !== undefined) {
           p.catch(() => {
-            // Jika audio online diblokir browser, pastikan minimal bunyi beep ganda terdengar
             playBeepSound();
           });
         }
@@ -1985,7 +1984,6 @@
           utterance.voice = idVoice;
         }
 
-        // Jika error atau tidak selesai bicara, otomatis fallback ke Google TTS
         utterance.onerror = () => tryGoogleTtsAudio(text);
 
         synth.speak(utterance);
@@ -1993,36 +1991,6 @@
       } catch (e) {
         return false;
       }
-    }
-
-    function fallbackSpeechSynthesis(text) {
-      trySpeechSynthesis(text);
-    }
-      } catch (e) {
-        fallbackSpeechSynthesis(text);
-      }
-    }
-
-    function fallbackSpeechSynthesis(text) {
-      try {
-        if ('speechSynthesis' in window) {
-          const synth = window.speechSynthesis;
-          if (synth.paused) synth.resume();
-          synth.cancel();
-
-          const utterance = new SpeechSynthesisUtterance(text);
-          utterance.lang = 'id-ID';
-          utterance.rate = 0.95;
-          utterance.pitch = 1;
-          utterance.volume = 1;
-
-          const voices = synth.getVoices() || [];
-          const idVoice = voices.find(v => (v.lang || '').toLowerCase().includes('id'));
-          if (idVoice) utterance.voice = idVoice;
-
-          synth.speak(utterance);
-        }
-      } catch (e) {}
     }
 
     function playBeepSound() {
