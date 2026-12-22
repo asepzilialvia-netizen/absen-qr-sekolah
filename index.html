@@ -1,347 +1,952 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Absen QR Sekolah - Manajemen Kehadiran</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Absen QR Sekolah — Asep Zili Alvia, S.Pd</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons dengan Fallback CDN Otomatis -->
-  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js'"></script>
-  <!-- QRious untuk Generate QR Code Siswa -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
-  <!-- HTML5-QRCode untuk Scan Kamera Live & Gambar -->
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- HTML5 QR Code Scanner -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <!-- Google Fonts: Plus Jakarta Sans -->
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- QR Code Generator -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- SheetJS untuk Ekspor Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #f4f7fa;
-      color: #0f172a;
-    }
-    .nav-item-active {
-      background-color: #f1f5f9;
-      color: #2563eb;
-      font-weight: 600;
-    }
-    .nav-item-active svg {
-      color: #2563eb;
-    }
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
     }
     @media print {
-      * {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-        color-adjust: exact !important;
-      }
-      body * {
-        visibility: hidden;
-      }
-      #print-area, #print-area * {
-        visibility: visible;
-      }
-      #print-area {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 14px !important;
-        padding: 8px !important;
-        background: white !important;
-      }
-      .no-print {
-        display: none !important;
-      }
-      .qr-card-item {
-        break-inside: avoid;
-        page-break-inside: avoid;
-        border: 1.5px solid #94a3b8 !important;
-        box-shadow: none !important;
-        background-color: #ffffff !important;
-      }
-      .qr-card-header {
-        background-color: #142943 !important;
-        color: #ffffff !important;
-      }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
     }
   </style>
 </head>
-<body class="antialiased selection:bg-blue-100 selection:text-blue-700">
+<body class="bg-slate-50 text-slate-800 min-h-screen">
 
-  <!-- ==================== MODAL KONFIRMASI & NOTIFIKASI KUSTOM ==================== -->
-  <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
-      <div class="flex items-start gap-3">
-        <div id="modal-icon-box" class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
-          <i data-lucide="info" class="w-5 h-5"></i>
-        </div>
-        <div>
-          <h3 id="modal-title" class="font-bold text-slate-800 text-base">Konfirmasi</h3>
-          <p id="modal-message" class="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed"></p>
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button id="modal-cancel-btn" onclick="closeCustomModal()" class="hidden px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Batal</button>
-        <button id="modal-confirm-btn" onclick="closeCustomModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition cursor-pointer">OK</button>
-      </div>
-    </div>
-  </div>
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm"></div>
 
-  <!-- ==================== MODAL EDIT IDENTITAS SISWA ==================== -->
-  <div id="edit-student-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-            <i data-lucide="user-cog" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <h3 class="font-bold text-slate-800 text-base">Edit Identitas Siswa</h3>
-            <p class="text-[11px] text-slate-400">Perbarui NISN, nama, sekolah, kelas, atau nomor WA orang tua.</p>
-          </div>
+  <!-- ==================== HALAMAN LOGIN ==================== -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-white/10">
+      <div class="bg-slate-900 text-white px-8 py-8 text-center">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/30">
+          <i data-lucide="qr-code" class="w-9 h-9 text-white"></i>
         </div>
-        <button type="button" onclick="closeEditStudentModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+        <h1 class="text-2xl font-extrabold tracking-tight">Absen QR Sekolah</h1>
+        <p class="text-slate-300 text-sm mt-1">Portal Kehadiran &amp; Manajemen Kelas Terintegrasi</p>
       </div>
 
-      <form onsubmit="handleUpdateStudent(event)" class="space-y-3.5">
-        <input type="hidden" id="edit-original-nis">
+      <form id="login-form" class="p-8 space-y-5">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">NISN (Kode QR) <span class="text-red-500">*</span></label>
-          <input type="text" id="edit-student-nis" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Siswa <span class="text-red-500">*</span></label>
-          <input type="text" id="edit-student-nama" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas <span class="text-red-500">*</span></label>
-            <input type="text" id="edit-student-kelas" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">No. WA Ortu</label>
-            <input type="text" id="edit-student-wa" placeholder="628123456789" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Sekolah</label>
-          <input type="text" id="edit-student-sekolah" list="school-name-suggestions" placeholder="Contoh: MTs Miftahun Najah" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeEditStudentModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Batal</button>
-          <button type="submit" id="btn-save-edit-student" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition cursor-pointer">Simpan Perubahan</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL KENAIKAN KELAS MASSAL ==================== -->
-  <div id="promote-class-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-100 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-            <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <h3 class="font-bold text-slate-800 text-base">Kenaikan Kelas / Pindah Kelas Massal</h3>
-            <p class="text-[11px] text-slate-400">Pilih siswa yang akan dipindahkan ke kelas atau jenjang baru sekaligus.</p>
-          </div>
-        </div>
-        <button type="button" onclick="closePromoteClassModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Filter Kelas Asal</label>
-          <select id="promote-source-class" onchange="renderPromoteStudentList()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <option value="Semua">Semua Kelas</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas Tujuan <span class="text-red-500">*</span></label>
-          <input type="text" id="promote-target-class" placeholder="Misal: 6A atau 8.1" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Sekolah Tujuan (Opsional)</label>
-          <input type="text" id="promote-target-school" list="school-name-suggestions" placeholder="Kosongkan jika tetap" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between text-xs bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200/70">
-        <label class="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
-          <input type="checkbox" id="promote-select-all" onchange="toggleSelectAllPromote(this.checked)" checked class="accent-indigo-600">
-          <span>Pilih Semua Siswa Tampil</span>
-        </label>
-        <span id="promote-selected-count" class="font-bold text-indigo-600">0 siswa dipilih</span>
-      </div>
-
-      <div id="promote-student-list" class="max-h-60 overflow-y-auto border border-slate-100 rounded-xl divide-y divide-slate-100"></div>
-
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closePromoteClassModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Batal</button>
-        <button type="button" onclick="handlePromoteStudentsSubmit()" id="btn-submit-promote" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition cursor-pointer">Proses Kenaikan Kelas</button>
-      </div>
-    </div>
-  </div>
-
-  <datalist id="school-name-suggestions">
-    <option value="MTs Miftahun Najah">
-    <option value="SMA Islam As-Salsabila">
-  </datalist>
-
-  <!-- ==================== 1. HALAMAN LOGIN GURU / ADMIN ==================== -->
-  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-[#142943] to-slate-900">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-100">
-      <div class="bg-[#142943] p-8 text-center text-white relative">
-        <div class="w-14 h-14 bg-[#2563eb] rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-500/30">
-          <i data-lucide="qr-code" class="w-8 h-8 text-white"></i>
-        </div>
-        <h1 class="text-2xl font-bold tracking-tight">Absen QR Sekolah</h1>
-        <p class="text-slate-300 text-xs mt-1.5">Portal Kehadiran &amp; Manajemen Kelas Terintegrasi</p>
-      </div>
-
-      <form id="login-form" onsubmit="handleLogin(event)" class="p-8 space-y-5">
-        <div id="login-error" class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-center gap-2">
-          <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
-          <span id="login-error-text">Username atau kata sandi salah.</span>
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Username Guru / Admin</label>
+          <input id="login-username" type="text" value="admin" required
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium"
+            placeholder="Masukkan username" />
         </div>
 
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Username Guru / Admin</label>
-          <div class="relative">
-            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
-            <input type="text" id="login-username" required placeholder="Masukkan username (contoh: admin)" value="admin"
-              class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
-          </div>
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Kata Sandi</label>
+          <input id="login-password" type="password" value="123456" required
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium"
+            placeholder="Masukkan kata sandi" />
         </div>
 
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Kata Sandi</label>
-          <div class="relative">
-            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
-            <input type="password" id="login-password" required placeholder="••••••••" value="123456"
-              class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
-          </div>
-        </div>
-
-        <button type="submit" id="login-btn"
-          class="w-full bg-[#2563eb] hover:bg-blue-700 text-white font-semibold py-3.5 px-4 rounded-xl shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2 cursor-pointer">
+        <button id="login-btn" type="submit"
+          class="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition">
+          <i data-lucide="log-in" class="w-5 h-5"></i>
           <span>Masuk Sekarang</span>
-          <i data-lucide="arrow-right" class="w-4 h-4"></i>
         </button>
 
-        <!-- Konfigurasi URL Web App GAS saat dihosting di luar Google (GitHub Pages / Vercel) -->
-        <div id="gas-api-config-box" class="pt-3 border-t border-slate-100 space-y-2">
-          <div class="flex items-center justify-between">
+        <div class="pt-4 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-1.5">
             <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">URL Web App Google Apps Script</label>
-            <span id="api-url-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Mode Preview</span>
+            <span id="api-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700">
+              Mode Preview
+            </span>
           </div>
-          <input type="url" id="gas-webapp-url-input" onchange="saveGasWebAppUrl(this.value)" placeholder="https://script.google.com/macros/s/.../exec"
-            class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500">
-          <p class="text-[10px] text-slate-400 leading-relaxed">Tempel URL Web App <b>/exec</b> dari Google Apps Script agar data tersinkronisasi langsung ke Google Sheets.</p>
-        </div>
-
-        <div class="pt-2 text-center space-y-1">
-          <p class="text-[11px] text-slate-400">Akun bawaan: <b>admin</b> / <b>123456</b> (Sheet <i>AkunGuru</i>)</p>
-          <p class="text-[11px] font-semibold text-slate-500">Dikembangkan oleh: <span class="text-[#142943] font-bold">ASEP ZILI ALVIA, S.Pd</span></p>
+          <input id="api-url-input" type="url"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="https://script.google.com/macros/s/.../exec" />
+          <p class="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
+            Tempel URL Web App <b>/exec</b> dari Google Apps Script agar data tersinkronisasi langsung ke Google Sheets. Kosongkan jika ingin mencoba <b>Mode Preview</b>.
+          </p>
         </div>
       </form>
+      <div class="bg-slate-50 px-8 py-3 text-center text-[11px] text-slate-400 border-t border-slate-100">
+        Dikembangkan oleh <b class="text-slate-600">ASEP ZILI ALVIA, S.Pd</b>
+      </div>
     </div>
   </div>
 
-  <!-- ==================== 2. APLIKASI UTAMA ==================== -->
-  <div id="main-app" class="hidden min-h-screen flex flex-col md:flex-row">
-
-    <!-- SIDEBAR NAVIGASI (Desktop) -->
-    <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200/80 z-30 no-print">
-      <div class="h-16 px-6 flex items-center gap-3 border-b border-slate-100">
-        <div class="w-9 h-9 rounded-xl bg-[#2563eb] flex items-center justify-center text-white shadow-sm">
-          <i data-lucide="qr-code" class="w-5 h-5"></i>
+  <!-- ==================== APLIKASI UTAMA ==================== -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-sm">
+            <i data-lucide="qr-code" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="font-extrabold text-slate-900 leading-tight text-sm sm:text-base">Absen QR Sekolah</div>
+            <div id="header-user-info" class="text-[11px] text-slate-500">Admin Sekolah • Mode Preview</div>
+          </div>
         </div>
-        <span class="font-bold text-base tracking-tight text-slate-800">Absen QR Sekolah</span>
+
+        <div class="flex items-center gap-2">
+          <button onclick="loadAttendanceData()" title="Sinkronkan Data"
+            class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Refresh</span>
+          </button>
+          <button onclick="handleLogout()"
+            class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Keluar</span>
+          </button>
+        </div>
       </div>
 
-      <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
-        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition nav-item-active cursor-pointer">
-          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-          <span>Dashboard</span>
+      <!-- Navigasi Tab -->
+      <nav class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto pb-2">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap bg-blue-600 text-white">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
         </button>
-
-        <button onclick="switchTab('scan')" id="nav-scan" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer">
-          <i data-lucide="scan-line" class="w-4 h-4"></i>
-          <span>Scan QR</span>
+        <button data-tab="scan" onclick="switchTab('scan')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i data-lucide="scan-line" class="w-4 h-4"></i> Scan QR
         </button>
-
-        <button onclick="switchTab('kehadiran')" id="nav-kehadiran" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer">
-          <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-          <span>Kehadiran</span>
+        <button data-tab="kehadiran" onclick="switchTab('kehadiran')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i data-lucide="clipboard-check" class="w-4 h-4"></i> Kehadiran
         </button>
-
-        <button onclick="switchTab('rekap')" id="nav-rekap" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer">
-          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-          <span>Rekap</span>
+        <button data-tab="siswa" onclick="switchTab('siswa')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i data-lucide="users" class="w-4 h-4"></i> Data Siswa
         </button>
-
-        <button onclick="switchTab('kartu')" id="nav-kartu" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer">
-          <i data-lucide="id-card" class="w-4 h-4"></i>
-          <span>Cetak Kartu QR</span>
-        </button>
-
-        <button onclick="switchTab('siswa')" id="nav-siswa" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer">
-          <i data-lucide="users" class="w-4 h-4"></i>
-          <span>Data Siswa</span>
-        </button>
-
-        <button onclick="switchTab('pengaturan')" id="nav-pengaturan" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer">
-          <i data-lucide="settings" class="w-4 h-4"></i>
-          <span>Pengaturan</span>
+        <button data-tab="rekap" onclick="switchTab('rekap')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Rekap
         </button>
       </nav>
+    </header>
 
-      <div class="p-4 border-t border-slate-100 space-y-3">
-        <div class="bg-slate-50 rounded-xl p-3 flex items-center gap-3">
-          <div class="w-9 h-9 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs" id="user-avatar">AD</div>
-          <div class="min-w-0 flex-1">
-            <p class="text-xs font-bold text-slate-800 truncate" id="user-display-name">Admin Sekolah</p>
-            <p class="text-[11px] text-slate-400 truncate" id="user-display-role">Administrator</p>
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+      <!-- ==================== TAB DASHBOARD ==================== -->
+      <section id="tab-dashboard" class="tab-panel space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="text-xs font-bold text-slate-500">Total Siswa</div>
+            <div id="stat-total" class="text-3xl font-extrabold text-slate-900 mt-1">0</div>
+          </div>
+          <div class="bg-emerald-50 rounded-2xl p-5 border border-emerald-200 shadow-sm">
+            <div class="text-xs font-bold text-emerald-700">Hadir Tepat Waktu</div>
+            <div id="stat-hadir" class="text-3xl font-extrabold text-emerald-700 mt-1">0</div>
+          </div>
+          <div class="bg-amber-50 rounded-2xl p-5 border border-amber-200 shadow-sm">
+            <div class="text-xs font-bold text-amber-700">Terlambat</div>
+            <div id="stat-terlambat" class="text-3xl font-extrabold text-amber-700 mt-1">0</div>
+          </div>
+          <div class="bg-rose-50 rounded-2xl p-5 border border-rose-200 shadow-sm">
+            <div class="text-xs font-bold text-rose-700">Belum Hadir / Alfa</div>
+            <div id="stat-belum" class="text-3xl font-extrabold text-rose-700 mt-1">0</div>
           </div>
         </div>
-        <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 transition cursor-pointer">
-          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-          <span>Keluar Akun</span>
+
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-extrabold text-lg text-slate-900">Siap Memindai Kehadiran Hari Ini</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Gunakan menu <b>Scan QR</b> untuk absensi cepat dengan notifikasi suara Bahasa Indonesia otomatis.</p>
+          </div>
+          <button onclick="switchTab('scan')" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center gap-2 shadow-sm">
+            <i data-lucide="camera" class="w-4 h-4"></i> Mulai Scan QR
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB SCAN QR ==================== -->
+      <section id="tab-scan" class="tab-panel hidden space-y-6">
+        <div class="grid lg:grid-cols-3 gap-6">
+          <!-- Kolom Kamera -->
+          <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="font-extrabold text-lg text-slate-900">Pemindai QR Code</h2>
+                <p class="text-xs text-slate-500">Pilih mode absen dan nyalakan kamera atau gunakan Scanner USB.</p>
+              </div>
+              <div class="flex bg-slate-100 p-1 rounded-xl">
+                <button id="mode-masuk-btn" onclick="setScanMode('masuk')" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white transition">Masuk</button>
+                <button id="mode-pulang-btn" onclick="setScanMode('pulang')" class="px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition">Pulang</button>
+              </div>
+            </div>
+
+            <!-- Kontrol Suara Otomatis -->
+            <div class="bg-blue-50 border border-blue-100 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                <input id="voice-feedback-toggle" type="checkbox" checked onchange="toggleVoiceFeedback(this.checked)"
+                  class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
+                <span class="text-xs font-bold text-blue-900">Aktifkan Suara Otomatis ("Telah Absen")</span>
+              </label>
+              <button type="button" onclick="testVoiceSound()"
+                class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Tes Suara
+              </button>
+            </div>
+
+            <!-- Area Kamera -->
+            <div class="bg-slate-900 rounded-2xl overflow-hidden min-h-[260px] flex items-center justify-center relative">
+              <div id="qr-reader" class="w-full"></div>
+              <div id="camera-placeholder" class="text-center text-slate-300 p-6">
+                <i data-lucide="camera-off" class="w-10 h-10 mx-auto mb-2 opacity-60"></i>
+                <p class="text-sm font-medium">Kamera belum dinyalakan</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+              <button id="btn-start-cam" onclick="startLiveCamera()" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2">
+                <i data-lucide="camera" class="w-4 h-4"></i> Nyalakan Kamera
+              </button>
+              <button id="btn-stop-cam" onclick="stopLiveCamera()" class="hidden flex-1 py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm flex items-center justify-center gap-2">
+                <i data-lucide="square" class="w-4 h-4"></i> Hentikan Kamera
+              </button>
+            </div>
+
+            <!-- Input Scanner USB / Manual -->
+            <form id="manual-scan-form" class="pt-4 border-t border-slate-100 flex gap-2">
+              <input id="manual-nis-input" type="text" placeholder="Ketik / Scan NISN dengan Scanner USB lalu Enter..."
+                class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm">
+                Absen
+              </button>
+            </form>
+          </div>
+
+          <!-- Kolom Hasil Scan Terakhir -->
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+            <h3 class="font-extrabold text-base text-slate-900">Hasil Scan Terakhir</h3>
+            <div id="last-scan-box" class="rounded-2xl bg-slate-50 border border-slate-200 p-6 text-center text-slate-400">
+              <i data-lucide="scan-line" class="w-10 h-10 mx-auto mb-2 opacity-50"></i>
+              <p class="text-sm">Belum ada kartu QR yang dipindai</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB KEHADIRAN ==================== -->
+      <section id="tab-kehadiran" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 class="font-extrabold text-lg text-slate-900">Data Kehadiran Harian Lengkap</h2>
+            <div class="flex flex-wrap gap-2">
+              <select id="filter-kelas-kehadiran" onchange="renderKehadiranTable()"
+                class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">Semua Kelas</option>
+              </select>
+              <input id="search-kehadiran" oninput="renderKehadiranTable()" type="text" placeholder="Cari nama / NISN..."
+                class="px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-3 px-3">NISN</th>
+                  <th class="py-3 px-3">Nama Siswa</th>
+                  <th class="py-3 px-3">Kelas</th>
+                  <th class="py-3 px-3">Status</th>
+                  <th class="py-3 px-3">Masuk</th>
+                  <th class="py-3 px-3">Pulang</th>
+                  <th class="py-3 px-3 text-right">Aksi WA</th>
+                </tr>
+              </thead>
+              <tbody id="kehadiran-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB DATA SISWA ==================== -->
+      <section id="tab-siswa" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 class="font-extrabold text-lg text-slate-900">Manajemen Data Siswa</h2>
+            <div class="flex flex-wrap gap-2">
+              <select id="filter-kelas-siswa" onchange="renderSiswaTable()"
+                class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">Semua Kelas</option>
+              </select>
+              <input id="search-siswa" oninput="renderSiswaTable()" type="text" placeholder="Cari siswa..."
+                class="px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <button onclick="openStudentModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Siswa
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-3 px-3">NISN</th>
+                  <th class="py-3 px-3">Nama Siswa</th>
+                  <th class="py-3 px-3">Kelas</th>
+                  <th class="py-3 px-3">WA Ortu</th>
+                  <th class="py-3 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="siswa-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB REKAP ==================== -->
+      <section id="tab-rekap" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-extrabold text-lg text-slate-900">Ekspor Rekap Kehadiran (Excel)</h2>
+            <p class="text-xs text-slate-500 mt-1">Unduh data kehadiran hari ini langsung dalam format file Excel (.xlsx).</p>
+          </div>
+          <button onclick="exportToExcel()" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-2">
+            <i data-lucide="download" class="w-4 h-4"></i> Unduh Excel
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="no-print text-center py-4 text-[11px] text-slate-400">
+      Absen QR Sekolah • Dikembangkan oleh <b class="text-slate-600">ASEP ZILI ALVIA, S.Pd</b>
+    </footer>
+  </div>
+
+  <!-- ==================== MODAL TAMBAH / EDIT SISWA ==================== -->
+  <div id="student-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="font-extrabold text-base text-slate-900">Tambah Siswa</h3>
+        <button onclick="closeStudentModal()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
         </button>
-        <div class="pt-2 border-t border-slate-100 text-center">
-          <p class="text-[10px] text-slate-400">Dikembangkan oleh:</p>
-          <p class="text-[11px] font-bold text-slate-700 mt-0.5">ASEP ZILI ALVIA, S.Pd</p>
-        </div>
       </div>
-    </aside>
+      <form id="student-form" class="space-y-3">
+        <input id="modal-orig-nis" type="hidden" />
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">NISN</label>
+          <input id="modal-nis" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Nama Lengkap</label>
+          <input id="modal-nama" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Kelas</label>
+          <input id="modal-kelas" type="text" required placeholder="Contoh: 5A" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">No. WA Orang Tua</label>
+          <input id="modal-wa" type="text" placeholder="0812..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeStudentModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Batal</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-    <!-- KONTEN UTAMA -->
-    <div class="flex-1 md:pl-64 flex flex-col min-h-screen">
+  <!-- ==================== SCRIPT UTAMA ==================== -->
+  <script>
+    // State Global
+    const STORAGE_KEY_API = 'absen_qr_api_url';
+    const STORAGE_KEY_USER = 'absen_qr_user';
+    let currentApiUrl = localStorage.getItem(STORAGE_KEY_API) || '';
+    let currentUser = null;
+    let studentsData = [];
+    let scanMode = 'masuk';
+    let voiceFeedbackEnabled = true;
+    let html5QrCode = null;
+    let lastScannedNis = '';
+    let lastScannedTime = 0;
 
-      <!-- TOP HEADER BAR -->
-      <header class="h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-20 no-print">
-        <div class="flex items-center gap-3">
-          <div class="md:hidden w-8 h-8 rounded-lg bg-[#2563eb] flex items-center justify-center text-white">
-            <i data-lucide="qr-code" class="w-4 h-4"></i>
+    // Data Demo untuk Mode Preview
+    const DEMO_STUDENTS = [
+      { nis: '0134567891', nama: 'Alya Putri', kelas: '5A', waOrtu: '6281234567890', status: 'Belum', masuk: '-', pulang: '-' },
+      { nis: '0134567892', nama: 'Bima Saputra', kelas: '5A', waOrtu: '6281234567891', status: 'Hadir', masuk: '07:05', pulang: '-' },
+      { nis: '0134567893', nama: 'Citra Lestari', kelas: '5B', waOrtu: '6281234567892', status: 'Terlambat', masuk: '07:25', pulang: '-' },
+      { nis: '0134567894', nama: 'Dimas Pratama', kelas: '6A', waOrtu: '6281234567893', status: 'Belum', masuk: '-', pulang: '-' }
+    ];
+
+    // Helper Refresh Ikon Lucide
+    function refreshIcons() {
+      try {
+        if (window.lucide && typeof lucide.createIcons === 'function') {
+          lucide.createIcons();
+        }
+      } catch (e) {}
+    }
+
+    // Helper Notifikasi Toast
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        info: 'bg-slate-900 text-white'
+      };
+      el.className = `px-4 py-3 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2 transition-all ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.remove();
+      }, 3200);
+    }
+
+    // Helper Normalisasi Nomor WA
+    function normalizeWaNumber(raw) {
+      let clean = String(raw || '').replace(/[^0-9]/g, '');
+      if (clean.startsWith('0')) clean = '62' + clean.slice(1);
+      else if (clean.startsWith('8')) clean = '62' + clean;
+      return clean;
+    }
+
+    // Panggilan API ke Google Apps Script
+    async function callBackendApi(action, payload = {}) {
+      if (!currentApiUrl) throw new Error('Mode Preview');
+      const res = await fetch(currentApiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, ...payload })
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'Terjadi kesalahan pada server.');
+      return json.data;
+    }
+
+    // Update Badge Status API di Halaman Login
+    function updateApiBadge() {
+      const badge = document.getElementById('api-status-badge');
+      const url = document.getElementById('api-url-input').value.trim();
+      if (url && url.includes('script.google.com')) {
+        badge.textContent = 'Siap Terhubung';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+      } else {
+        badge.textContent = 'Mode Preview';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
+      }
+    }
+
+    // ==================== AUDIO / SUARA "TELAH ABSEN" ====================
+    function unlockAudioForMobile() {
+      try {
+        if ('speechSynthesis' in window) {
+          const synth = window.speechSynthesis;
+          if (synth.paused) synth.resume();
+          const warmup = new SpeechSynthesisUtterance('');
+          warmup.volume = 0;
+          synth.speak(warmup);
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          if (ctx.state === 'suspended') ctx.resume();
+        }
+      } catch (e) {}
+    }
+
+    function toggleVoiceFeedback(checked) {
+      voiceFeedbackEnabled = !!checked;
+      if (checked) {
+        unlockAudioForMobile();
+        speakAttendanceNotification('Suara absen aktif', true);
+      }
+    }
+
+    function testVoiceSound() {
+      unlockAudioForMobile();
+      speakAttendanceNotification('Tes suara berhasil. Siswa telah absen.', true);
+      showToast('Memutar tes suara...', 'info');
+    }
+
+    function speakAttendanceNotification(text, forceSpeak = false) {
+      if ((!voiceFeedbackEnabled && !forceSpeak) || !text) return;
+      if (trySpeechSynthesis(text)) return;
+      tryGoogleTtsAudio(text);
+    }
+
+    function trySpeechSynthesis(text) {
+      try {
+        if (!('speechSynthesis' in window)) return false;
+        const synth = window.speechSynthesis;
+        if (synth.paused) synth.resume();
+        synth.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'id-ID';
+        utterance.rate = 0.95;
+        utterance.pitch = 1;
+        utterance.volume = 1;
+
+        const voices = synth.getVoices() || [];
+        const idVoice = voices.find(v => (v.lang || '').toLowerCase().includes('id'));
+        if (idVoice) utterance.voice = idVoice;
+
+        utterance.onerror = () => tryGoogleTtsAudio(text);
+        synth.speak(utterance);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function tryGoogleTtsAudio(text) {
+      try {
+        const ttsUrl = 'https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=id&client=gtx&q=' + encodeURIComponent(text);
+        let audioEl = document.getElementById('absen-tts-audio');
+        if (!audioEl) {
+          audioEl = document.createElement('audio');
+          audioEl.id = 'absen-tts-audio';
+          audioEl.setAttribute('referrerpolicy', 'no-referrer');
+          audioEl.preload = 'auto';
+          document.body.appendChild(audioEl);
+        }
+        audioEl.src = ttsUrl;
+        audioEl.volume = 1;
+        const p = audioEl.play();
+        if (p !== undefined) {
+          p.catch(() => playBeepSound());
+        }
+      } catch (e) {
+        playBeepSound();
+      }
+    }
+
+    function playBeepSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.14);
+      } catch (e) {}
+    }
+
+    // ==================== LOGIN & LOGOUT ====================
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value.trim();
+      const apiUrl = document.getElementById('api-url-input').value.trim();
+      const btn = document.getElementById('login-btn');
+
+      currentApiUrl = apiUrl;
+      if (apiUrl) localStorage.setItem(STORAGE_KEY_API, apiUrl);
+      else localStorage.removeItem(STORAGE_KEY_API);
+
+      btn.disabled = true;
+      btn.innerHTML = '<span>Memverifikasi...</span>';
+
+      try {
+        if (currentApiUrl) {
+          const res = await callBackendApi('verifyUserLogin', { username, password });
+          if (!res || !res.success) {
+            throw new Error((res && res.message) || 'Username atau kata sandi salah.');
+          }
+          currentUser = res.user;
+        } else {
+          if (username === 'admin' && password === '123456') {
+            currentUser = { username: 'admin', nama: 'Admin Sekolah', role: 'Administrator' };
+          } else {
+            throw new Error('Mode Preview: gunakan admin / 123456');
+          }
+        }
+
+        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(currentUser));
+        enterApp();
+        showToast(`Selamat datang, ${currentUser.nama}!`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="log-in" class="w-5 h-5"></i><span>Masuk Sekarang</span>';
+        refreshIcons();
+      }
+    }
+
+    function enterApp() {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      const modeText = currentApiUrl ? 'Terhubung Sheets' : 'Mode Preview';
+      document.getElementById('header-user-info').textContent = `${currentUser.nama} • ${modeText}`;
+      loadAttendanceData();
+      refreshIcons();
+    }
+
+    function handleLogout() {
+      stopLiveCamera();
+      localStorage.removeItem(STORAGE_KEY_USER);
+      currentUser = null;
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    // ==================== NAVIGASI TAB ====================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap bg-blue-600 text-white';
+        } else {
+          btn.className = 'tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100';
+        }
+      });
+
+      if (tabName !== 'scan') stopLiveCamera();
+      refreshIcons();
+    }
+
+    // ==================== DATA & FILTER KELAS ====================
+    async function loadAttendanceData() {
+      try {
+        if (currentApiUrl) {
+          studentsData = await callBackendApi('getAttendanceData');
+        } else if (studentsData.length === 0) {
+          studentsData = JSON.parse(JSON.stringify(DEMO_STUDENTS));
+        }
+        updateClassDropdowns();
+        renderAllViews();
+      } catch (err) {
+        showToast('Gagal memuat data: ' + err.message, 'error');
+      }
+    }
+
+    function updateClassDropdowns() {
+      const classes = [...new Set(studentsData.map(s => s.kelas).filter(Boolean))].sort();
+      ['filter-kelas-kehadiran', 'filter-kelas-siswa'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = '<option value="">Semua Kelas</option>' + classes.map(c => `<option value="${c}">${c}</option>`).join('');
+        el.value = prev;
+      });
+    }
+
+    function renderAllViews() {
+      const total = studentsData.length;
+      const hadir = studentsData.filter(s => s.status === 'Hadir').length;
+      const terlambat = studentsData.filter(s => s.status === 'Terlambat').length;
+      const belum = studentsData.filter(s => s.status === 'Belum' || s.status === 'Alfa').length;
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-hadir').textContent = hadir;
+      document.getElementById('stat-terlambat').textContent = terlambat;
+      document.getElementById('stat-belum').textContent = belum;
+
+      renderKehadiranTable();
+      renderSiswaTable();
+      refreshIcons();
+    }
+
+    function renderKehadiranTable() {
+      const kelasFilter = document.getElementById('filter-kelas-kehadiran').value;
+      const search = document.getElementById('search-kehadiran').value.trim().toLowerCase();
+      const tbody = document.getElementById('kehadiran-tbody');
+
+      const filtered = studentsData.filter(s => {
+        const matchKelas = !kelasFilter || s.kelas === kelasFilter;
+        const matchSearch = !search || s.nama.toLowerCase().includes(search) || s.nis.toLowerCase().includes(search);
+        return matchKelas && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Tidak ada data siswa.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => {
+        const badge = s.status === 'Hadir'
+          ? 'bg-emerald-100 text-emerald-700'
+          : s.status === 'Terlambat'
+            ? 'bg-amber-100 text-amber-700'
+            : 'bg-rose-100 text-rose-700';
+        const wa = normalizeWaNumber(s.waOrtu);
+        const msg = encodeURIComponent(`Assalamu'alaikum Bapak/Ibu, menginformasikan ananda ${s.nama} (${s.kelas}) berstatus ${s.status}. Masuk: ${s.masuk}, Pulang: ${s.pulang}.`);
+        const waBtn = wa
+          ? `<a href="https://wa.me/${wa}?text=${msg}" target="_blank" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Kirim WA</a>`
+          : `<span class="text-slate-300">-</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-3 font-mono">${s.nis}</td>
+            <td class="py-3 px-3 font-bold text-slate-900">${s.nama}</td>
+            <td class="py-3 px-3">${s.kelas}</td>
+            <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full font-bold ${badge}">${s.status}</span></td>
+            <td class="py-3 px-3">${s.masuk}</td>
+            <td class="py-3 px-3">${s.pulang}</td>
+            <td class="py-3 px-3 text-right">${waBtn}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderSiswaTable() {
+      const kelasFilter = document.getElementById('filter-kelas-siswa').value;
+      const search = document.getElementById('search-siswa').value.trim().toLowerCase();
+      const tbody = document.getElementById('siswa-tbody');
+
+      const filtered = studentsData.filter(s => {
+        const matchKelas = !kelasFilter || s.kelas === kelasFilter;
+        const matchSearch = !search || s.nama.toLowerCase().includes(search) || s.nis.toLowerCase().includes(search);
+        return matchKelas && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Tidak ada data siswa.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-mono">${s.nis}</td>
+          <td class="py-3 px-3 font-bold text-slate-900">${s.nama}</td>
+          <td class="py-3 px-3">${s.kelas}</td>
+          <td class="py-3 px-3">${s.waOrtu || '-'}</td>
+          <td class="py-3 px-3 text-right space-x-1">
+            <button onclick="openStudentModal('${s.nis}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Edit</button>
+            <button onclick="deleteStudent('${s.nis}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ==================== SCAN QR ====================
+    function setScanMode(mode) {
+      scanMode = mode;
+      const btnMasuk = document.getElementById('mode-masuk-btn');
+      const btnPulang = document.getElementById('mode-pulang-btn');
+      if (mode === 'masuk') {
+        btnMasuk.className = 'px-4 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white transition';
+        btnPulang.className = 'px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition';
+      } else {
+        btnPulang.className = 'px-4 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-white transition';
+        btnMasuk.className = 'px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition';
+      }
+    }
+
+    async function startLiveCamera() {
+      unlockAudioForMobile();
+      try {
+        if (!html5QrCode) {
+          html5QrCode = new Html5Qrcode('qr-reader');
+        }
+        document.getElementById('camera-placeholder').classList.add('hidden');
+        document.getElementById('btn-start-cam').classList.add('hidden');
+        document.getElementById('btn-stop-cam').classList.remove('hidden');
+
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => processQrCodeValue(decodedText),
+          () => {}
+        );
+      } catch (err) {
+        showToast('Tidak dapat membuka kamera: ' + err, 'error');
+        stopLiveCamera();
+      }
+    }
+
+    async function stopLiveCamera() {
+      try {
+        if (html5QrCode && html5QrCode.isScanning) {
+          await html5QrCode.stop();
+        }
+      } catch (e) {}
+      document.getElementById('camera-placeholder').classList.remove('hidden');
+      document.getElementById('btn-start-cam').classList.remove('hidden');
+      document.getElementById('btn-stop-cam').classList.add('hidden');
+    }
+
+    async function processQrCodeValue(rawValue) {
+      const nis = String(rawValue || '').trim();
+      if (!nis) return;
+
+      const nowMs = Date.now();
+      if (nis === lastScannedNis && nowMs - lastScannedTime < 2500) return;
+      lastScannedNis = nis;
+      lastScannedTime = nowMs;
+
+      const student = studentsData.find(s => String(s.nis).trim() === nis);
+      const box = document.getElementById('last-scan-box');
+
+      if (!student) {
+        box.innerHTML = `<div class="text-rose-600 font-bold text-sm">Kartu QR tidak terdaftar (${nis})</div>`;
+        speakAttendanceNotification('Maaf, kartu QR tidak ditemukan');
+        showToast('Kartu QR tidak ditemukan!', 'error');
+        return;
+      }
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      if (scanMode === 'masuk') {
+        student.masuk = timeStr;
+        student.status = timeStr > '07:15' ? 'Terlambat' : 'Hadir';
+        speakAttendanceNotification(`${student.nama}, telah absen masuk${student.status === 'Terlambat' ? ', terlambat' : ''}`);
+      } else {
+        student.pulang = timeStr;
+        if (student.status === 'Belum') student.status = 'Hadir';
+        speakAttendanceNotification(`${student.nama}, telah absen pulang, hati-hati di jalan`);
+      }
+
+      box.innerHTML = `
+        <div class="space-y-2 text-center">
+          <div class="inline-block px-3 py-1 rounded-full text-xs font-bold ${student.status === 'Terlambat' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}">
+            ${student.status} (${scanMode.toUpperCase()})
           </div>
-     
+          <div class="text-lg font-extrabold text-slate-900">${student.nama}</div>
+          <div class="text-xs text-slate-500">Kelas ${student.kelas} • Jam ${timeStr}</div>
+        </div>
+      `;
+
+      renderAllViews();
+      showToast(`${student.nama} berhasil absen ${scanMode}!`, 'success');
+
+      if (currentApiUrl) {
+        try {
+          await callBackendApi('saveAttendanceRecord', { student, mode: scanMode });
+        } catch (err) {
+          showToast('Gagal simpan ke Sheets: ' + err.message, 'error');
+        }
+      }
+    }
+
+    // ==================== TAMBAH / EDIT / HAPUS SISWA ====================
+    function openStudentModal(nis = '') {
+      const modal = document.getElementById('student-modal');
+      const isEdit = Boolean(nis);
+      document.getElementById('modal-title').textContent = isEdit ? 'Edit Siswa' : 'Tambah Siswa';
+      document.getElementById('modal-orig-nis').value = nis;
+
+      if (isEdit) {
+        const s = studentsData.find(item => item.nis === nis);
+        if (s) {
+          document.getElementById('modal-nis').value = s.nis;
+          document.getElementById('modal-nama').value = s.nama;
+          document.getElementById('modal-kelas').value = s.kelas;
+          document.getElementById('modal-wa').value = s.waOrtu || '';
+        }
+      } else {
+        document.getElementById('student-form').reset();
+      }
+      modal.classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeStudentModal() {
+      document.getElementById('student-modal').classList.add('hidden');
+    }
+
+    async function handleSaveStudent(e) {
+      e.preventDefault();
+      const origNis = document.getElementById('modal-orig-nis').value.trim();
+      const studentObj = {
+        nis: document.getElementById('modal-nis').value.trim(),
+        nama: document.getElementById('modal-nama').value.trim(),
+        kelas: document.getElementById('modal-kelas').value.trim(),
+        waOrtu: normalizeWaNumber(document.getElementById('modal-wa').value.trim()),
+        status: 'Belum',
+        masuk: '-',
+        pulang: '-'
+      };
+
+      try {
+        if (origNis) {
+          if (currentApiUrl) await callBackendApi('updateStudentInSheet', { originalNis: origNis, updatedStudent: studentObj });
+          const idx = studentsData.findIndex(s => s.nis === origNis);
+          if (idx > -1) studentsData[idx] = { ...studentsData[idx], ...studentObj };
+          showToast('Data siswa diperbarui!', 'success');
+        } else {
+          if (currentApiUrl) await callBackendApi('addStudentsToSheet', { students: [studentObj] });
+          studentsData.push(studentObj);
+          showToast('Siswa baru ditambahkan!', 'success');
+        }
+        closeStudentModal();
+        updateClassDropdowns();
+        renderAllViews();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function deleteStudent(nis) {
+      try {
+        if (currentApiUrl) await callBackendApi('deleteStudentFromSheet', { nis });
+        studentsData = studentsData.filter(s => s.nis !== nis);
+        updateClassDropdowns();
+        renderAllViews();
+        showToast('Data siswa dihapus.', 'info');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    // ==================== EKSPOR EXCEL ====================
+    function exportToExcel() {
+      const rows = studentsData.map(s => ({
+        NISN: s.nis,
+        Nama: s.nama,
+        Kelas: s.kelas,
+        Status: s.status,
+        Masuk: s.masuk,
+        Pulang: s.pulang
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Rekap Absensi');
+      XLSX.writeFile(wb, 'rekap_absen_qr.xlsx');
+      showToast('File Excel berhasil diunduh!', 'success');
+    }
+
+    // ==================== INISIALISASI ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('api-url-input').value = currentApiUrl;
+      updateApiBadge();
+      document.getElementById('api-url-input').addEventListener('input', updateApiBadge);
+      document.getElementById('login-form').addEventListener('submit', handleLogin);
+      document.getElementById('student-form').addEventListener('submit', handleSaveStudent);
+      document.getElementById('manual-scan-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        unlockAudioForMobile();
+        const input = document.getElementById('manual-nis-input');
+        processQrCodeValue(input.value);
+        input.value = '';
+      });
+
+      const savedUser = localStorage.getItem(STORAGE_KEY_USER);
+      if (savedUser) {
+        try {
+          currentUser = JSON.parse(savedUser);
+          enterApp();
+        } catch (e) {}
+      }
+      refreshIcons();
+    });
+  </script>
+</body>
+</html>
