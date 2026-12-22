@@ -1042,6 +1042,17 @@
       if (allowSetting) loadSchoolSettings();
     }
 
+    function handleLogout() {
+      stopLiveCamera();
+      toggleSidebar(false);
+      localStorage.removeItem(STORAGE_KEY_USER);
+      currentUser = null;
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+      showToast('Anda telah keluar dari aplikasi.', 'info');
+      refreshIcons();
+    }
+
     // ==================== NAVIGASI TAB & SIDEBAR ====================
     function toggleSidebar(forceOpen) {
       const sidebar = document.getElementById('app-sidebar');
