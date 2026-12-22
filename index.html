@@ -296,6 +296,27 @@
                 class="px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
               <button onclick="openStudentModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5">
                 <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Siswa
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-3 px-3">NISN</th>
+                  <th class="py-3 px-3">Nama Siswa</th>
+                  <th class="py-3 px-3">Kelas</th>
+                  <th class="py-3 px-3">WA Orang Tua</th>
+                  <th class="py-3 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="siswa-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== TAB KARTU QR ==================== -->
       <section id="tab-kartu" class="tab-panel hidden space-y-4">
         <div class="no-print bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -453,6 +474,26 @@
         badge.textContent = 'Mode Preview';
         badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
       }
+    }
+
+    // Mengambil Data Siswa & Kehadiran Hari Ini (dari Google Sheets atau Mode Preview)
+    async function loadAttendanceData() {
+      try {
+        if (currentApiUrl) {
+          const data = await callBackendApi('getAttendanceData');
+          studentsData = Array.isArray(data) ? data : [];
+          showToast(`Berhasil memuat ${studentsData.length} data siswa dari Google Sheets.`, 'success');
+        } else {
+          studentsData = DEMO_STUDENTS.map(s => ({ ...s }));
+        }
+      } catch (err) {
+        showToast('Gagal memuat dari Google Sheets: ' + err.message, 'error');
+        if (studentsData.length === 0) {
+          studentsData = DEMO_STUDENTS.map(s => ({ ...s }));
+        }
+      }
+      updateClassDropdowns();
+      renderAllViews();
     }
 
     // ==================== AUDIO / SUARA "TELAH ABSEN" ====================
