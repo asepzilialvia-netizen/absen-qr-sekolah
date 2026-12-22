@@ -612,6 +612,13 @@
       return match ? match[1].trim() : '';
     }
 
+    // Helper: Deteksi apakah user adalah Wali Kelas / Guru Kelas (memiliki atau tanpa nama kelas)
+    function isWaliKelasUser(user = currentUser) {
+      if (!user || !user.role) return false;
+      const roleStr = String(user.role).trim();
+      return /^(?:wali\s+kelas|guru\s+kelas)/i.test(roleStr);
+    }
+
     // Helper: Filter daftar siswa sesuai hak akses Wali Kelas
     function getVisibleStudents() {
       const assignedClass = getAssignedClass();
@@ -880,9 +887,14 @@
 
       // Sembunyikan menu Akun jika login sebagai Wali Kelas
       const akunTabBtn = document.querySelector('button[data-tab="akun"]');
+      const akunPanel = document.getElementById('tab-akun');
+      const hideAkun = isWaliKelasUser() || Boolean(assignedClass);
       if (akunTabBtn) {
-        if (assignedClass) akunTabBtn.classList.add('hidden');
+        if (hideAkun) akunTabBtn.classList.add('hidden');
         else akunTabBtn.classList.remove('hidden');
+      }
+      if (akunPanel && hideAkun) {
+        akunPanel.classList.add('hidden');
       }
 
       handleRekapPeriodChange();
@@ -901,6 +913,11 @@
 
     // ==================== NAVIGASI TAB ====================
     function switchTab(tabName) {
+      if (tabName === 'akun' && (isWaliKelasUser() || getAssignedClass())) {
+        showToast('Akses ditolak: Wali Kelas tidak memiliki izin mengelola akun.', 'warning');
+        return;
+      }
+
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById(`tab-${tabName}`).classList.remove('hidden');
 
@@ -1413,6 +1430,7 @@
 
     // ==================== MANAJEMEN AKUN GURU, KEPSEK, PIKET, WALI KELAS ====================
     async function loadTeacherAccounts() {
+      if (isWaliKelasUser() || getAssignedClass()) return;
       const tbody = document.getElementById('akun-tbody');
       if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Memuat daftar akun...</td></tr>';
 
@@ -1475,6 +1493,10 @@
     }
 
     function openAccountModal(username = '') {
+      if (isWaliKelasUser() || getAssignedClass()) {
+        showToast('Akses ditolak: Wali Kelas tidak dapat menambah atau mengedit akun.', 'warning');
+        return;
+      }
       const modal = document.getElementById('account-modal');
       const isEdit = Boolean(username);
       document.getElementById('account-modal-title').textContent = isEdit ? 'Edit Akun' : 'Tambah Akun';
@@ -1510,6 +1532,10 @@
 
     async function handleSaveAccount(e) {
       e.preventDefault();
+      if (isWaliKelasUser() || getAssignedClass()) {
+        showToast('Akses ditolak: Wali Kelas tidak dapat menyimpan perubahan akun.', 'warning');
+        return;
+      }
       const origUsername = document.getElementById('account-orig-username').value.trim();
       const baseRole = document.getElementById('account-role').value;
       const kelasBinaan = document.getElementById('account-kelas').value.trim();
