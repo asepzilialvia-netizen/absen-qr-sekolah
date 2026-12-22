@@ -561,7 +561,7 @@
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Jabatan / Peran</label>
-          <select id="account-role" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+          <select id="account-role" required onchange="toggleAccountKelasField()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
             <option value="Administrator">Administrator</option>
             <option value="Kepala Sekolah">Kepala Sekolah</option>
             <option value="Guru Piket">Guru Piket</option>
@@ -570,6 +570,13 @@
             <option value="Tata Usaha">Tata Usaha</option>
             <option value="Lainnya">Lainnya</option>
           </select>
+        </div>
+        <div id="account-kelas-wrapper" class="hidden">
+          <label class="block text-xs font-bold text-slate-600 mb-1">Kelas Binaan (Khusus Wali Kelas)</label>
+          <select id="account-kelas" class="w-full px-3 py-2 rounded-xl border border-blue-200 bg-blue-50/40 text-sm">
+            <option value="">-- Pilih Kelas --</option>
+          </select>
+          <p class="text-[11px] text-slate-400 mt-1">Saat login, wali kelas hanya akan melihat & mengelola siswa di kelas ini.</p>
         </div>
         <div class="flex gap-2 pt-2">
           <button type="button" onclick="closeAccountModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Batal</button>
@@ -596,6 +603,21 @@
     let lastScannedNis = '';
     let lastScannedTime = 0;
     let lastQrCardsSignature = '';
+
+    // Helper: Deteksi Kelas Binaan jika yang login adalah Wali Kelas / Guru Kelas
+    function getAssignedClass(user = currentUser) {
+      if (!user || !user.role) return '';
+      const roleStr = String(user.role).trim();
+      const match = roleStr.match(/^(?:wali\s+kelas|guru\s+kelas)\s+(.+)$/i);
+      return match ? match[1].trim() : '';
+    }
+
+    // Helper: Filter daftar siswa sesuai hak akses Wali Kelas
+    function getVisibleStudents() {
+      const assignedClass = getAssignedClass();
+      if (!assignedClass) return studentsData;
+      return studentsData.filter(s => String(s.kelas || '').trim().toLowerCase() === assignedClass.toLowerCase());
+    }
 
     // Data Demo untuk Mode Preview
     const DEMO_STUDENTS = [
@@ -852,7 +874,17 @@
       document.getElementById('login-view').classList.add('hidden');
       document.getElementById('app-view').classList.remove('hidden');
       const modeText = currentApiUrl ? 'Terhubung Sheets' : 'Mode Preview';
-      document.getElementById('header-user-info').textContent = `${currentUser.nama} • ${modeText}`;
+      const assignedClass = getAssignedClass();
+      const roleLabel = assignedClass ? `Kelas ${assignedClass}` : (currentUser.role || 'Admin');
+      document.getElementById('header-user-info').textContent = `${currentUser.nama} (${roleLabel}) • ${modeText}`;
+
+      // Sembunyikan menu Akun jika login sebagai Wali Kelas
+      const akunTabBtn = document.querySelector('button[data-tab="akun"]');
+      if (akunTabBtn) {
+        if (assignedClass) akunTabBtn.classList.add('hidden');
+        else akunTabBtn.classList.remove('hidden');
+      }
+
       handleRekapPeriodChange();
       loadAttendanceData();
       refreshIcons();
@@ -897,216 +929,32 @@
     }
 
     function updateClassDropdowns() {
-      const classes = [...new Set(studentsData.map(s => s.kelas).filter(Boolean))].sort();
+      const assignedClass = getAssignedClass();
+      const allClasses = [...new Set(studentsData.map(s => s.kelas).filter(Boolean))].sort();
+      const classes = assignedClass ? [assignedClass] : allClasses;
+
       ['filter-kelas-kehadiran', 'filter-kelas-siswa', 'filter-kelas-kartu', 'filter-kelas-rekap'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         const prev = el.value;
-        el.innerHTML = '<option value="">Semua Kelas</option>' + classes.map(c => `<option value="${c}">${c}</option>`).join('');
-        el.value = classes.includes(prev) ? prev : '';
-      });
-    }
-
-    function renderQrCards(forceRebuild = false) {
-      const grid = document.getElementById('qr-cards-grid');
-      if (!grid) return;
-      const kelasFilter = document.getElementById('filter-kelas-kartu').value;
-      const filtered = studentsData.filter(s => !kelasFilter || s.kelas === kelasFilter);
-
-      const currentSignature = `${kelasFilter}::${filtered.map(s => `${s.nis}|${s.nama}|${s.kelas}`).join(',')}`;
-      if (!forceRebuild && currentSignature === lastQrCardsSignature && grid.children.length > 0) {
-        return;
-      }
-      lastQrCardsSignature = currentSignature;
-
-      if (filtered.length === 0) {
-        grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-200">Tidak ada data siswa untuk dicetak.</div>';
-        return;
-      }
-
-      grid.innerHTML = filtered.map((s, idx) => `
-        <div class="bg-white rounded-2xl border-2 border-slate-200 overflow-hidden shadow-sm break-inside-avoid">
-          <div class="bg-blue-600 text-white px-4 py-2.5 text-center">
-            <div class="text-xs font-extrabold tracking-wide uppercase">Kartu Absensi QR</div>
-            <div class="text-[10px] opacity-90">${s.sekolah || 'Absen QR Sekolah'}</div>
-          </div>
-          <div class="p-4 flex flex-col items-center text-center gap-2">
-            <div id="qrcode-card-${idx}" class="p-2 bg-white border border-slate-200 rounded-xl inline-block"></div>
-            <div>
-              <div class="font-extrabold text-sm text-slate-900">${s.nama}</div>
-              <div class="text-xs font-semibold text-slate-500">NISN: ${s.nis} • Kelas ${s.kelas}</div>
-            </div>
-          </div>
-        </div>
-      `).join('');
-
-      filtered.forEach((s, idx) => {
-        const container = document.getElementById(`qrcode-card-${idx}`);
-        if (container && window.QRCode) {
-          new QRCode(container, {
-            text: String(s.nis),
-            width: 112,
-            height: 112,
-            correctLevel: QRCode.CorrectLevel.H
-          });
-        }
-      });
-    }
-
-    function renderAllViews() {
-      const total = studentsData.length;
-      const hadir = studentsData.filter(s => s.status === 'Hadir').length;
-      const terlambat = studentsData.filter(s => s.status === 'Terlambat').length;
-      const izinSakit = studentsData.filter(s => s.status === 'Izin' || s.status === 'Sakit').length;
-      const belum = studentsData.filter(s => s.status === 'Belum' || s.status === 'Alfa').length;
-
-      document.getElementById('stat-total').textContent = total;
-      document.getElementById('stat-hadir').textContent = hadir;
-      document.getElementById('stat-terlambat').textContent = terlambat;
-      document.getElementById('stat-belum').textContent = belum;
-
-      // Update Diagram Status Kehadiran
-      const donut = document.getElementById('attendance-donut-chart');
-      if (donut) {
-        if (total === 0) {
-          donut.style.background = 'conic-gradient(#e2e8f0 0% 100%)';
-          document.getElementById('chart-percent-text').textContent = '0%';
-          ['hadir', 'terlambat', 'izin', 'belum'].forEach(k => {
-            document.getElementById(`chart-label-${k}`).textContent = '0 (0%)';
-            document.getElementById(`chart-bar-${k}`).style.width = '0%';
-          });
+        if (assignedClass) {
+          el.innerHTML = `<option value="${assignedClass}">Kelas ${assignedClass}</option>`;
+          el.value = assignedClass;
+          el.disabled = true;
         } else {
-          const pHadir = (hadir / total) * 100;
-          const pTerlambat = (terlambat / total) * 100;
-          const pIzin = (izinSakit / total) * 100;
-          const pBelum = (belum / total) * 100;
-
-          const s1 = pHadir;
-          const s2 = s1 + pTerlambat;
-          const s3 = s2 + pIzin;
-          donut.style.background = `conic-gradient(#10b981 0% ${s1}%, #f59e0b ${s1}% ${s2}%, #3b82f6 ${s2}% ${s3}%, #f43f5e ${s3}% 100%)`;
-
-          const totalKehadiranPct = Math.round(((hadir + terlambat) / total) * 100);
-          document.getElementById('chart-percent-text').textContent = `${totalKehadiranPct}%`;
-
-          document.getElementById('chart-label-hadir').textContent = `${hadir} (${Math.round(pHadir)}%)`;
-          document.getElementById('chart-bar-hadir').style.width = `${pHadir}%`;
-
-          document.getElementById('chart-label-terlambat').textContent = `${terlambat} (${Math.round(pTerlambat)}%)`;
-          document.getElementById('chart-bar-terlambat').style.width = `${pTerlambat}%`;
-
-          document.getElementById('chart-label-izin').textContent = `${izinSakit} (${Math.round(pIzin)}%)`;
-          document.getElementById('chart-bar-izin').style.width = `${pIzin}%`;
-
-          document.getElementById('chart-label-belum').textContent = `${belum} (${Math.round(pBelum)}%)`;
-          document.getElementById('chart-bar-belum').style.width = `${pBelum}%`;
+          el.innerHTML = '<option value="">Semua Kelas</option>' + classes.map(c => `<option value="${c}">${c}</option>`).join('');
+          el.value = classes.includes(prev) ? prev : '';
+          el.disabled = false;
         }
-      }
-
-      renderKehadiranTable();
-      renderSiswaTable();
-      const kartuTab = document.getElementById('tab-kartu');
-      if (kartuTab && !kartuTab.classList.contains('hidden')) {
-        renderQrCards(true);
-      }
-      refreshIcons();
-    }
-
-    function renderKehadiranTable() {
-      const kelasFilter = document.getElementById('filter-kelas-kehadiran').value;
-      const search = document.getElementById('search-kehadiran').value.trim().toLowerCase();
-      const tbody = document.getElementById('kehadiran-tbody');
-
-      const filtered = studentsData.filter(s => {
-        const matchKelas = !kelasFilter || s.kelas === kelasFilter;
-        const matchSearch = !search || s.nama.toLowerCase().includes(search) || s.nis.toLowerCase().includes(search);
-        return matchKelas && matchSearch;
       });
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Tidak ada data siswa.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(s => {
-        const badge = s.status === 'Hadir'
-          ? 'bg-emerald-100 text-emerald-700'
-          : s.status === 'Terlambat'
-            ? 'bg-amber-100 text-amber-700'
-            : 'bg-rose-100 text-rose-700';
-        const wa = normalizeWaNumber(s.waOrtu);
-        const msg = encodeURIComponent(`Assalamu'alaikum Bapak/Ibu, menginformasikan ananda ${s.nama} (${s.kelas}) berstatus ${s.status}. Masuk: ${s.masuk}, Pulang: ${s.pulang}.`);
-        const waBtn = wa
-          ? `<a href="https://wa.me/${wa}?text=${msg}" target="_blank" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Kirim WA</a>`
-          : `<span class="text-slate-300">-</span>`;
-
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-3 px-3 font-mono">${s.nis}</td>
-            <td class="py-3 px-3 font-bold text-slate-900">${s.nama}</td>
-            <td class="py-3 px-3">${s.kelas}</td>
-            <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full font-bold ${badge}">${s.status}</span></td>
-            <td class="py-3 px-3">${s.masuk}</td>
-            <td class="py-3 px-3">${s.pulang}</td>
-            <td class="py-3 px-3 text-right">${waBtn}</td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function renderSiswaTable() {
-      const kelasFilter = document.getElementById('filter-kelas-siswa').value;
-      const search = document.getElementById('search-siswa').value.trim().toLowerCase();
-      const tbody = document.getElementById('siswa-tbody');
-
-      const filtered = studentsData.filter(s => {
-        const matchKelas = !kelasFilter || s.kelas === kelasFilter;
-        const matchSearch = !search || s.nama.toLowerCase().includes(search) || s.nis.toLowerCase().includes(search);
-        return matchKelas && matchSearch;
-      });
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Tidak ada data siswa.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(s => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-3 px-3 font-mono">${s.nis}</td>
-          <td class="py-3 px-3 font-bold text-slate-900">${s.nama}</td>
-          <td class="py-3 px-3">${s.kelas}</td>
-          <td class="py-3 px-3">${s.waOrtu || '-'}</td>
-          <td class="py-3 px-3 text-right space-x-1">
-            <button onclick="openStudentModal('${s.nis}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Edit</button>
-            <button onclick="deleteStudent('${s.nis}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold">Hapus</button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    // ==================== REKAP HARIAN / MINGGUAN / BULANAN ====================
-    function handleRekapPeriodChange() {
-      const type = document.getElementById('rekap-period-type').value;
-      const input = document.getElementById('rekap-period-value');
-      const now = new Date();
-      const yyyy = now.getFullYear();
-      const mm = String(now.getMonth() + 1).padStart(2, '0');
-      const dd = String(now.getDate()).padStart(2, '0');
-
-      if (type === 'harian') {
-        input.type = 'date';
-        input.value = `${yyyy}-${mm}-${dd}`;
-      } else if (type === 'mingguan') {
-        input.type = 'week';
-        const temp = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-        const dayNum = temp.getUTCDay() || 7;
-        temp.setUTCDate(temp.getUTCDate() + 4 - dayNum);
-        const yearStart = new Date(Date.UTC(temp.getUTCFullYear(), 0, 1));
-        const weekNo = Math.ceil((((temp - yearStart) / 86400000) + 1) / 7);
-        input.value = `${temp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
-      } else {
-        input.type = 'month';
-        input.value = `${yyyy}-${mm}`;
+      // Isi otomatis dropdown Kelas Binaan pada Modal Akun Wali Kelas
+      const accKelasEl = document.getElementById('account-kelas');
+      if (accKelasEl) {
+        const prevAcc = accKelasEl.value;
+        accKelasEl.innerHTML = '<option value="">-- Pilih Kelas --</option>' +
+          allClasses.map(c => `<option value="${c}">${c}</option>`).join('');
+        if (allClasses.includes(prevAcc)) accKelasEl.value = prevAcc;
       }
     }
 
@@ -1151,9 +999,9 @@
     function renderRekapTable() {
       const tbody = document.getElementById('rekap-tbody');
       if (!tbody) return;
-      const kelasFilter = document.getElementById('filter-kelas-rekap').value;
-      const filtered = rekapRecords.filter(r => !kelasFilter || r.kelas === kelasFilter);
-
+      const assignedClass = getAssignedClass();
+      const kelasFilter = assignedClass || document.getElementById('filter-kelas-rekap').value;
+      const filtered = rekapRecords.filter(r => !kelasFilter || String(r.kelas || '').trim().toLowerCase() === kelasFilter.toLowerCase());
       if (filtered.length === 0) {
         tbody.innerHTML = '<tr><td colspan="9" class="py-6 text-center text-slate-400">Belum ada data rekap untuk periode ini.</td></tr>';
         return;
@@ -1256,26 +1104,224 @@
       box.innerHTML = `
         <div class="space-y-2 text-center">
           <div class="inline-block px-3 py-1 rounded-full text-xs font-bold ${student.status === 'Terlambat' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}">
-            ${student.status} (${scanMode.toUpperCase()})
+            ${scanMode === 'masuk' ? 'ABSEN MASUK' : 'ABSEN PULANG'} • ${student.status}
           </div>
-          <div class="text-lg font-extrabold text-slate-900">${student.nama}</div>
-          <div class="text-xs text-slate-500">Kelas ${student.kelas} • Jam ${timeStr}</div>
+          <div class="font-extrabold text-lg text-slate-900">${student.nama}</div>
+          <div class="text-xs text-slate-500">NISN: ${student.nis} • Kelas ${student.kelas}</div>
+          <div class="text-sm font-mono font-bold text-blue-600 pt-1">Jam: ${timeStr} WIB</div>
         </div>
       `;
 
       renderAllViews();
-      showToast(`${student.nama} berhasil absen ${scanMode}!`, 'success');
+      showToast(`${student.nama} berhasil absen ${scanMode} (${timeStr})!`, 'success');
 
       if (currentApiUrl) {
         try {
           await callBackendApi('saveAttendanceRecord', { student, mode: scanMode });
         } catch (err) {
-          showToast('Gagal simpan ke Sheets: ' + err.message, 'error');
+          showToast('Gagal menyimpan ke Google Sheets: ' + err.message, 'error');
         }
+      }
+      refreshIcons();
+    }
+
+    // ==================== RENDER TAMPILAN UTAMA ====================
+    function renderAllViews() {
+      renderDashboard();
+      renderKehadiranTable();
+      renderSiswaTable();
+      try {
+        localStorage.setItem(STORAGE_KEY_STUDENTS_CACHE, JSON.stringify(studentsData));
+      } catch (e) {}
+      refreshIcons();
+    }
+
+    function renderDashboard() {
+      const list = getVisibleStudents();
+      const total = list.length;
+      const hadir = list.filter(s => s.status === 'Hadir').length;
+      const terlambat = list.filter(s => s.status === 'Terlambat').length;
+      const izin = list.filter(s => s.status === 'Izin' || s.status === 'Sakit').length;
+      const belum = list.filter(s => s.status === 'Belum' || s.status === 'Alfa' || !s.status).length;
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-hadir').textContent = hadir;
+      document.getElementById('stat-terlambat').textContent = terlambat;
+      document.getElementById('stat-belum').textContent = belum;
+
+      const pct = (val) => total > 0 ? Math.round((val / total) * 100) : 0;
+      const pHadir = pct(hadir);
+      const pTerlambat = pct(terlambat);
+      const pIzin = pct(izin);
+      const pBelum = pct(belum);
+      const pMasuk = pct(hadir + terlambat);
+
+      const donut = document.getElementById('attendance-donut-chart');
+      if (donut) {
+        if (total === 0) {
+          donut.style.background = 'conic-gradient(#e2e8f0 0% 100%)';
+        } else {
+          const s1 = pHadir;
+          const s2 = s1 + pTerlambat;
+          const s3 = s2 + pIzin;
+          donut.style.background = `conic-gradient(#10b981 0% ${s1}%, #f59e0b ${s1}% ${s2}%, #3b82f6 ${s2}% ${s3}%, #f43f5e ${s3}% 100%)`;
+        }
+      }
+
+      document.getElementById('chart-percent-text').textContent = `${pMasuk}%`;
+      document.getElementById('chart-label-hadir').textContent = `${hadir} (${pHadir}%)`;
+      document.getElementById('chart-bar-hadir').style.width = `${pHadir}%`;
+      document.getElementById('chart-label-terlambat').textContent = `${terlambat} (${pTerlambat}%)`;
+      document.getElementById('chart-bar-terlambat').style.width = `${pTerlambat}%`;
+      document.getElementById('chart-label-izin').textContent = `${izin} (${pIzin}%)`;
+      document.getElementById('chart-bar-izin').style.width = `${pIzin}%`;
+      document.getElementById('chart-label-belum').textContent = `${belum} (${pBelum}%)`;
+      document.getElementById('chart-bar-belum').style.width = `${pBelum}%`;
+    }
+
+    function renderKehadiranTable() {
+      const tbody = document.getElementById('kehadiran-tbody');
+      if (!tbody) return;
+      const assignedClass = getAssignedClass();
+      const kelasFilter = assignedClass || document.getElementById('filter-kelas-kehadiran').value;
+      const query = (document.getElementById('search-kehadiran').value || '').trim().toLowerCase();
+
+      const filtered = getVisibleStudents().filter(s => {
+        const matchKelas = !kelasFilter || String(s.kelas || '').trim().toLowerCase() === kelasFilter.toLowerCase();
+        const matchQuery = !query || String(s.nama || '').toLowerCase().includes(query) || String(s.nis || '').toLowerCase().includes(query);
+        return matchKelas && matchQuery;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Tidak ada data kehadiran yang cocok.</td></tr>';
+        return;
+      }
+
+      const badgeColor = {
+        Hadir: 'bg-emerald-100 text-emerald-700',
+        Terlambat: 'bg-amber-100 text-amber-700',
+        Izin: 'bg-blue-100 text-blue-700',
+        Sakit: 'bg-purple-100 text-purple-700',
+        Alfa: 'bg-rose-100 text-rose-700',
+        Belum: 'bg-slate-100 text-slate-600'
+      };
+
+      tbody.innerHTML = filtered.map(s => {
+        const waNum = normalizeWaNumber(s.waOrtu);
+        const msg = encodeURIComponent(`Assalamu'alaikum Bapak/Ibu Orang Tua dari *${s.nama}* (Kelas ${s.kelas}).\nInformasi kehadiran hari ini:\n• Status: *${s.status}*\n• Jam Masuk: ${s.masuk || '-'}\n• Jam Pulang: ${s.pulang || '-'}\nTerima kasih.`);
+        const waBtn = waNum
+          ? `<a href="https://wa.me/${waNum}?text=${msg}" target="_blank" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1">Kirim WA</a>`
+          : `<span class="text-slate-300 text-[11px]">No WA kosong</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-3 font-mono">${s.nis}</td>
+            <td class="py-3 px-3 font-bold text-slate-900">${s.nama}</td>
+            <td class="py-3 px-3">${s.kelas}</td>
+            <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full font-bold ${badgeColor[s.status] || badgeColor.Belum}">${s.status || 'Belum'}</span></td>
+            <td class="py-3 px-3 font-mono">${s.masuk || '-'}</td>
+            <td class="py-3 px-3 font-mono">${s.pulang || '-'}</td>
+            <td class="py-3 px-3 text-right">${waBtn}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderSiswaTable() {
+      const tbody = document.getElementById('siswa-tbody');
+      if (!tbody) return;
+      const assignedClass = getAssignedClass();
+      const kelasFilter = assignedClass || document.getElementById('filter-kelas-siswa').value;
+      const query = (document.getElementById('search-siswa').value || '').trim().toLowerCase();
+
+      const filtered = getVisibleStudents().filter(s => {
+        const matchKelas = !kelasFilter || String(s.kelas || '').trim().toLowerCase() === kelasFilter.toLowerCase();
+        const matchQuery = !query || String(s.nama || '').toLowerCase().includes(query) || String(s.nis || '').toLowerCase().includes(query);
+        return matchKelas && matchQuery;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Tidak ada data siswa yang cocok.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-mono font-bold text-slate-800">${s.nis}</td>
+          <td class="py-3 px-3 font-bold text-slate-900">${s.nama}</td>
+          <td class="py-3 px-3">${s.kelas}</td>
+          <td class="py-3 px-3 font-mono text-slate-600">${s.waOrtu || '-'}</td>
+          <td class="py-3 px-3 text-right space-x-1">
+            <button onclick="openStudentModal('${s.nis}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Edit</button>
+            <button onclick="deleteStudent('${s.nis}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderQrCards() {
+      const grid = document.getElementById('qr-cards-grid');
+      if (!grid) return;
+      const assignedClass = getAssignedClass();
+      const kelasFilter = assignedClass || document.getElementById('filter-kelas-kartu').value;
+      const filtered = getVisibleStudents().filter(s => !kelasFilter || String(s.kelas || '').trim().toLowerCase() === kelasFilter.toLowerCase());
+
+      const signature = kelasFilter + '|' + filtered.map(s => `${s.nis}:${s.nama}:${s.kelas}`).join(',');
+      if (signature === lastQrCardsSignature && grid.children.length > 0) return;
+      lastQrCardsSignature = signature;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="col-span-full py-10 text-center text-slate-400 text-sm">Tidak ada siswa untuk dicetak kartu QR.</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map((s, idx) => `
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm break-inside-avoid">
+          <div class="bg-blue-600 text-white px-4 py-2.5 text-center">
+            <div class="text-[10px] font-extrabold tracking-widest uppercase">KARTU ABSENSI QR</div>
+            <div class="text-xs font-bold opacity-90">Absen QR Sekolah</div>
+          </div>
+          <div class="p-4 flex flex-col items-center text-center gap-3">
+            <div id="qr-canvas-${idx}" class="p-2 bg-white border border-slate-200 rounded-xl"></div>
+            <div>
+              <div class="font-extrabold text-sm text-slate-900">${s.nama}</div>
+              <div class="text-[11px] font-mono text-slate-500 mt-0.5">NISN: ${s.nis} • Kelas ${s.kelas}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      if (typeof QRCode !== 'undefined') {
+        filtered.forEach((s, idx) => {
+          const target = document.getElementById(`qr-canvas-${idx}`);
+          if (target) {
+            new QRCode(target, { text: String(s.nis), width: 120, height: 120 });
+          }
+        });
       }
     }
 
-    // ==================== TAMBAH / EDIT / HAPUS SISWA ====================
+    function handleRekapPeriodChange() {
+      const typeEl = document.getElementById('rekap-period-type');
+      const valEl = document.getElementById('rekap-period-value');
+      if (!typeEl || !valEl) return;
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      if (typeEl.value === 'harian') {
+        valEl.type = 'date';
+        valEl.value = `${yyyy}-${mm}-${dd}`;
+      } else if (typeEl.value === 'mingguan') {
+        valEl.type = 'week';
+        valEl.value = `${yyyy}-W01`;
+      } else {
+        valEl.type = 'month';
+        valEl.value = `${yyyy}-${mm}`;
+      }
+    }
+
+    // ==================== MODAL TAMBAH / EDIT SISWA ====================
     function openStudentModal(nis = '') {
       const modal = document.getElementById('student-modal');
       const isEdit = Boolean(nis);
@@ -1292,6 +1338,8 @@
         }
       } else {
         document.getElementById('student-form').reset();
+        const assignedClass = getAssignedClass();
+        if (assignedClass) document.getElementById('modal-kelas').value = assignedClass;
       }
       modal.classList.remove('hidden');
       refreshIcons();
@@ -1304,15 +1352,14 @@
     async function handleSaveStudent(e) {
       e.preventDefault();
       const origNis = document.getElementById('modal-orig-nis').value.trim();
-      const existingStudent = origNis ? studentsData.find(s => s.nis === origNis) : null;
       const studentObj = {
         nis: document.getElementById('modal-nis').value.trim(),
         nama: document.getElementById('modal-nama').value.trim(),
         kelas: document.getElementById('modal-kelas').value.trim(),
-        waOrtu: normalizeWaNumber(document.getElementById('modal-wa').value.trim()),
-        status: existingStudent ? existingStudent.status : 'Belum',
-        masuk: existingStudent ? existingStudent.masuk : '-',
-        pulang: existingStudent ? existingStudent.pulang : '-'
+        waOrtu: document.getElementById('modal-wa').value.trim(),
+        status: 'Belum',
+        masuk: '-',
+        pulang: '-'
       };
 
       try {
@@ -1364,7 +1411,7 @@
       }
     }
 
-    // ==================== MANAJEMEN AKUN GURU, KEPSEK, PIKET, DLL ====================
+    // ==================== MANAJEMEN AKUN GURU, KEPSEK, PIKET, WALI KELAS ====================
     async function loadTeacherAccounts() {
       const tbody = document.getElementById('akun-tbody');
       if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Memuat daftar akun...</td></tr>';
@@ -1418,6 +1465,15 @@
       }).join('');
     }
 
+    function toggleAccountKelasField() {
+      const role = document.getElementById('account-role').value;
+      const wrapper = document.getElementById('account-kelas-wrapper');
+      if (wrapper) {
+        if (role === 'Wali Kelas') wrapper.classList.remove('hidden');
+        else wrapper.classList.add('hidden');
+      }
+    }
+
     function openAccountModal(username = '') {
       const modal = document.getElementById('account-modal');
       const isEdit = Boolean(username);
@@ -1430,11 +1486,20 @@
           document.getElementById('account-username').value = acc.username;
           document.getElementById('account-password').value = acc.password;
           document.getElementById('account-nama').value = acc.nama;
-          document.getElementById('account-role').value = acc.role || 'Guru';
+          const matchKelas = String(acc.role || '').match(/^(?:wali\s+kelas|guru\s+kelas)\s+(.+)$/i);
+          if (matchKelas) {
+            document.getElementById('account-role').value = 'Wali Kelas';
+            document.getElementById('account-kelas').value = matchKelas[1].trim();
+          } else {
+            document.getElementById('account-role').value = acc.role || 'Guru';
+            document.getElementById('account-kelas').value = '';
+          }
         }
       } else {
         document.getElementById('account-form').reset();
+        document.getElementById('account-kelas').value = '';
       }
+      toggleAccountKelasField();
       modal.classList.remove('hidden');
       refreshIcons();
     }
@@ -1446,11 +1511,17 @@
     async function handleSaveAccount(e) {
       e.preventDefault();
       const origUsername = document.getElementById('account-orig-username').value.trim();
+      const baseRole = document.getElementById('account-role').value;
+      const kelasBinaan = document.getElementById('account-kelas').value.trim();
+      const finalRole = (baseRole === 'Wali Kelas' && kelasBinaan)
+        ? `Wali Kelas ${kelasBinaan}`
+        : baseRole;
+
       const account = {
         username: document.getElementById('account-username').value.trim(),
         password: document.getElementById('account-password').value.trim(),
         nama: document.getElementById('account-nama').value.trim(),
-        role: document.getElementById('account-role').value
+        role: finalRole
       };
 
       try {
