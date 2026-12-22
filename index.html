@@ -141,6 +141,9 @@
         <button data-tab="akun" onclick="switchTab('akun')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
           <i data-lucide="shield-check" class="w-4 h-4"></i> Akun
         </button>
+        <button data-tab="pengaturan" onclick="switchTab('pengaturan')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i data-lucide="settings" class="w-4 h-4"></i> Pengaturan
+        </button>
       </nav>
     </header>
 
@@ -494,6 +497,107 @@
         </div>
       </section>
 
+      <!-- ==================== TAB PENGATURAN (KHUSUS ADMIN) ==================== -->
+      <section id="tab-pengaturan" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-extrabold text-lg text-slate-900">Pengaturan Sekolah</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Atur batas jam masuk (terlambat), jam pulang, hari libur mingguan, serta tanggal libur lain-lain. (Khusus Administrator)</p>
+            </div>
+            <button type="button" onclick="loadSchoolSettings()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i> Muat Ulang
+            </button>
+          </div>
+
+          <form id="settings-form" class="space-y-6">
+            <!-- Jam Masuk & Jam Pulang -->
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Batas Jam Masuk (Lewat = Terlambat)</label>
+                <input id="setting-jam-masuk" type="time" value="07:15" required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Jam Pulang Sekolah</label>
+                <input id="setting-jam-pulang" type="time" value="14:00" required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+
+            <!-- Hari Libur Rutin Mingguan -->
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div>
+                <div class="text-xs font-bold text-slate-800">Hari Libur Rutin dalam Seminggu</div>
+                <p class="text-[11px] text-slate-500">Centang hari libur rutin sekolah (misal: Minggu atau Sabtu &amp; Minggu).</p>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+                <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold cursor-pointer">
+                  <input type="checkbox" name="weekly-holiday" value="0" class="rounded text-blue-600 focus:ring-blue-500" /> Minggu
+                </label>
+                <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold cursor-pointer">
+                  <input type="checkbox" name="weekly-holiday" value="1" class="rounded text-blue-600 focus:ring-blue-500" /> Senin
+                </label>
+                <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold cursor-pointer">
+                  <input type="checkbox" name="weekly-holiday" value="2" class="rounded text-blue-600 focus:ring-blue-500" /> Selasa
+                </label>
+                <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold cursor-pointer">
+                  <input type="checkbox" name="weekly-holiday" value="3" class="rounded text-blue-600 focus:ring-blue-500" /> Rabu
+                </label>
+                <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold cursor-pointer">
+                  <input type="checkbox" name="weekly-holiday" value="4" class="rounded text-blue-600 focus:ring-blue-500" /> Kamis
+                </label>
+                <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold cursor-pointer">
+                  <input type="checkbox" name="weekly-holiday" value="5" class="rounded text-blue-600 focus:ring-blue-500" /> Jumat
+                </label>
+                <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold cursor-pointer">
+                  <input type="checkbox" name="weekly-holiday" value="6" class="rounded text-blue-600 focus:ring-blue-500" /> Sabtu
+                </label>
+              </div>
+            </div>
+
+            <!-- Hari Libur Lain-Lain & Libur Semester (Rentang Tanggal) -->
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div>
+                <div class="text-xs font-bold text-slate-800">Hari Libur Semester &amp; Libur Lain-lain</div>
+                <p class="text-[11px] text-slate-500">Isi <b>Dari Tanggal</b> saja untuk libur 1 hari, atau isi <b>Sampai Tanggal</b> juga untuk rentang <b>Libur Semester</b> / cuti bersama.</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2">
+                <div class="lg:col-span-3">
+                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Dari Tanggal</label>
+                  <input id="custom-holiday-start" type="date"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div class="lg:col-span-3">
+                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Sampai Tanggal (Opsional)</label>
+                  <input id="custom-holiday-end" type="date"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div class="lg:col-span-4">
+                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Keterangan Libur</label>
+                  <input id="custom-holiday-label" type="text" placeholder="Contoh: Libur Semester Ganjil"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div class="lg:col-span-2 flex items-end">
+                  <button type="button" onclick="addCustomHoliday()"
+                    class="w-full px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold whitespace-nowrap">
+                    + Tambah
+                  </button>
+                </div>
+              </div>
+              <div id="custom-holidays-list" class="space-y-2 pt-1"></div>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="submit" id="save-settings-btn"
+                class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition">
+                <i data-lucide="save" class="w-4 h-4"></i> Simpan Pengaturan
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
     </main>
 
     <footer class="no-print text-center py-4 text-[11px] text-slate-400">
@@ -603,6 +707,20 @@
     let lastScannedNis = '';
     let lastScannedTime = 0;
     let lastQrCardsSignature = '';
+    let schoolSettings = {
+      jamMasukBatas: '07:15',
+      jamPulang: '14:00',
+      weeklyHolidays: [0],
+      customHolidays: []
+    };
+
+    // Helper: Deteksi apakah user adalah Administrator
+    function isAdminUser(user = currentUser) {
+      if (!user) return false;
+      const roleStr = String(user.role || '').trim().toLowerCase();
+      const userStr = String(user.username || '').trim().toLowerCase();
+      return userStr === 'admin' || roleStr.includes('admin');
+    }
 
     // Helper: Deteksi Kelas Binaan jika yang login adalah Wali Kelas / Guru Kelas
     function getAssignedClass(user = currentUser) {
@@ -897,7 +1015,20 @@
         akunPanel.classList.add('hidden');
       }
 
+      // Sembunyikan menu Pengaturan jika bukan Administrator
+      const settingTabBtn = document.querySelector('button[data-tab="pengaturan"]');
+      const settingPanel = document.getElementById('tab-pengaturan');
+      const allowSetting = isAdminUser();
+      if (settingTabBtn) {
+        if (allowSetting) settingTabBtn.classList.remove('hidden');
+        else settingTabBtn.classList.add('hidden');
+      }
+      if (settingPanel && !allowSetting) {
+        settingPanel.classList.add('hidden');
+      }
+
       handleRekapPeriodChange();
+      loadSchoolSettings();
       loadAttendanceData();
       refreshIcons();
     }
@@ -917,6 +1048,10 @@
         showToast('Akses ditolak: Wali Kelas tidak memiliki izin mengelola akun.', 'warning');
         return;
       }
+      if (tabName === 'pengaturan' && !isAdminUser()) {
+        showToast('Akses ditolak: Menu Pengaturan khusus Administrator.', 'warning');
+        return;
+      }
 
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById(`tab-${tabName}`).classList.remove('hidden');
@@ -933,6 +1068,7 @@
       if (tabName === 'kartu') renderQrCards();
       if (tabName === 'rekap') loadRekapData();
       if (tabName === 'akun') loadTeacherAccounts();
+      if (tabName === 'pengaturan') loadSchoolSettings();
       if (tabName === 'scan') setTimeout(focusUsbScanner, 150);
       refreshIcons();
     }
@@ -1110,7 +1246,8 @@
 
       if (scanMode === 'masuk') {
         student.masuk = timeStr;
-        student.status = timeStr > '07:15' ? 'Terlambat' : 'Hadir';
+        const batasMasuk = (schoolSettings && schoolSettings.jamMasukBatas) ? schoolSettings.jamMasukBatas : '07:15';
+        student.status = timeStr > batasMasuk ? 'Terlambat' : 'Hadir';
         speakAttendanceNotification(`${student.nama}, telah absen masuk${student.status === 'Terlambat' ? ', terlambat' : ''}`);
       } else {
         student.pulang = timeStr;
@@ -1585,6 +1722,142 @@
       }
     }
 
+    // ==================== PENGATURAN SEKOLAH (KHUSUS ADMIN) ====================
+    async function loadSchoolSettings() {
+      try {
+        if (currentApiUrl) {
+          const data = await callBackendApi('getSchoolSettings');
+          if (data && typeof data === 'object') {
+            schoolSettings = {
+              jamMasukBatas: data.jamMasukBatas || '07:15',
+              jamPulang: data.jamPulang || '14:00',
+              weeklyHolidays: Array.isArray(data.weeklyHolidays) ? data.weeklyHolidays.map(Number) : [0],
+              customHolidays: Array.isArray(data.customHolidays) ? data.customHolidays : []
+            };
+          }
+        }
+      } catch (err) {
+        // Tetap gunakan pengaturan default jika offline/preview
+      }
+      renderSchoolSettingsForm();
+    }
+
+    function renderSchoolSettingsForm() {
+      const masukEl = document.getElementById('setting-jam-masuk');
+      const pulangEl = document.getElementById('setting-jam-pulang');
+      if (masukEl) masukEl.value = schoolSettings.jamMasukBatas || '07:15';
+      if (pulangEl) pulangEl.value = schoolSettings.jamPulang || '14:00';
+
+      const weeklySet = new Set((schoolSettings.weeklyHolidays || [0]).map(Number));
+      document.querySelectorAll('input[name="weekly-holiday"]').forEach(cb => {
+        cb.checked = weeklySet.has(Number(cb.value));
+      });
+
+      renderCustomHolidaysList();
+    }
+
+    function renderCustomHolidaysList() {
+      const container = document.getElementById('custom-holidays-list');
+      if (!container) return;
+      const list = Array.isArray(schoolSettings.customHolidays) ? schoolSettings.customHolidays : [];
+      if (list.length === 0) {
+        container.innerHTML = '<div class="text-xs text-slate-400 italic py-2">Belum ada hari libur semester atau libur tambahan.</div>';
+        return;
+      }
+
+      container.innerHTML = list.map((item, idx) => {
+        const startTgl = typeof item === 'string' ? item : (item.startDate || item.date || item.tanggal || '');
+        const endTgl = typeof item === 'object' ? (item.endDate || '') : '';
+        const tglLabel = (endTgl && endTgl !== startTgl) ? `${startTgl} s.d. ${endTgl}` : startTgl;
+        const ket = typeof item === 'string' ? 'Hari Libur' : (item.label || item.keterangan || 'Hari Libur');
+        return `
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg">${tglLabel}</span>
+              <span class="font-semibold text-slate-700">${ket}</span>
+            </div>
+            <button type="button" onclick="removeCustomHoliday(${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-2 py-1 rounded-lg hover:bg-rose-50">
+              Hapus
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addCustomHoliday() {
+      const startEl = document.getElementById('custom-holiday-start');
+      const endEl = document.getElementById('custom-holiday-end');
+      const labelEl = document.getElementById('custom-holiday-label');
+      const startVal = (startEl.value || '').trim();
+      const endVal = (endEl.value || '').trim();
+      const labelVal = (labelEl.value || '').trim() || (endVal ? 'Libur Semester' : 'Hari Libur Sekolah');
+
+      if (!startVal) {
+        showToast('Pilih tanggal mulai libur terlebih dahulu.', 'warning');
+        return;
+      }
+      if (endVal && endVal < startVal) {
+        showToast('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.', 'warning');
+        return;
+      }
+
+      if (!Array.isArray(schoolSettings.customHolidays)) schoolSettings.customHolidays = [];
+      schoolSettings.customHolidays.push({
+        date: startVal,
+        startDate: startVal,
+        endDate: endVal || startVal,
+        label: labelVal
+      });
+      startEl.value = '';
+      endEl.value = '';
+      labelEl.value = '';
+      renderCustomHolidaysList();
+    }
+
+    function removeCustomHoliday(idx) {
+      if (!Array.isArray(schoolSettings.customHolidays)) return;
+      schoolSettings.customHolidays.splice(idx, 1);
+      renderCustomHolidaysList();
+    }
+
+    async function handleSaveSettings(e) {
+      e.preventDefault();
+      if (!isAdminUser()) {
+        showToast('Akses ditolak: Pengaturan hanya dapat diubah oleh Administrator.', 'warning');
+        return;
+      }
+
+      const jamMasukBatas = document.getElementById('setting-jam-masuk').value || '07:15';
+      const jamPulang = document.getElementById('setting-jam-pulang').value || '14:00';
+      const weeklyHolidays = [];
+      document.querySelectorAll('input[name="weekly-holiday"]:checked').forEach(cb => {
+        weeklyHolidays.push(Number(cb.value));
+      });
+
+      schoolSettings = {
+        jamMasukBatas,
+        jamPulang,
+        weeklyHolidays,
+        customHolidays: schoolSettings.customHolidays || []
+      };
+
+      const btn = document.getElementById('save-settings-btn');
+      if (btn) btn.disabled = true;
+      try {
+        if (currentApiUrl) {
+          const saved = await callBackendApi('saveSchoolSettings', { settings: schoolSettings });
+          if (saved && typeof saved === 'object') {
+            schoolSettings = saved;
+          }
+        }
+        showToast('Pengaturan sekolah berhasil disimpan!', 'success');
+      } catch (err) {
+        showToast('Gagal menyimpan pengaturan: ' + err.message, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     // ==================== EKSPOR EXCEL ====================
     function exportToExcel() {
       const kelasFilter = document.getElementById('filter-kelas-rekap').value;
@@ -1625,6 +1898,7 @@
       document.getElementById('login-form').addEventListener('submit', handleLogin);
       document.getElementById('student-form').addEventListener('submit', handleSaveStudent);
       document.getElementById('account-form').addEventListener('submit', handleSaveAccount);
+      document.getElementById('settings-form').addEventListener('submit', handleSaveSettings);
       document.getElementById('manual-scan-form').addEventListener('submit', (e) => {
         e.preventDefault();
         unlockAudioForMobile();
