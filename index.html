@@ -90,160 +90,168 @@
   </div>
 
   <!-- ==================== APLIKASI UTAMA ==================== -->
-  <div id="app-view" class="hidden min-h-screen flex flex-col">
-    <!-- Header -->
-    <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-40">
-      <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-sm">
+  <div id="app-view" class="hidden min-h-screen flex bg-slate-50">
+    <!-- Overlay Sidebar untuk HP -->
+    <div id="sidebar-overlay" onclick="toggleSidebar(false)" class="no-print hidden fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-40 lg:hidden"></div>
+
+    <!-- Sidebar Navigasi Kiri -->
+    <aside id="app-sidebar" class="no-print fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out flex-shrink-0">
+      <div class="h-16 px-4 flex items-center justify-between border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-sm">
             <i data-lucide="qr-code" class="w-5 h-5"></i>
           </div>
-          <div>
-            <div class="font-extrabold text-slate-900 leading-tight text-sm sm:text-base">Absen QR Sekolah</div>
-            <div id="header-user-info" class="text-[11px] text-slate-500">Admin Sekolah • Mode Preview</div>
-          </div>
+          <div class="font-extrabold text-slate-900 leading-tight text-sm">Absen QR<br /><span class="text-[11px] font-semibold text-blue-600">Sekolah</span></div>
         </div>
-
-        <div class="flex items-center gap-1.5 sm:gap-2">
-          <button onclick="loadAttendanceData()" title="Sinkronkan Data"
-            class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-            <span class="hidden sm:inline">Refresh</span>
-          </button>
-          <button onclick="handleLogout()"
-            class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold flex items-center gap-1.5 transition">
-            <i data-lucide="log-out" class="w-4 h-4"></i>
-            <span class="hidden sm:inline">Keluar</span>
-          </button>
-        </div>
+        <button type="button" onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Tutup Menu">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
       </div>
 
-      <!-- Navigasi Tab -->
-      <nav class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto pb-2">
-        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap bg-blue-600 text-white">
-          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+      <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="tab-btn w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left bg-blue-600 text-white transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i> Dashboard
         </button>
-        <button data-tab="scan" onclick="switchTab('scan')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
-          <i data-lucide="scan-line" class="w-4 h-4"></i> Scan QR
+        <button data-tab="scan" onclick="switchTab('scan')" class="tab-btn w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="scan-line" class="w-4 h-4 flex-shrink-0"></i> Scan QR
         </button>
-        <button data-tab="kehadiran" onclick="switchTab('kehadiran')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
-          <i data-lucide="clipboard-check" class="w-4 h-4"></i> Kehadiran
+        <button data-tab="kehadiran" onclick="switchTab('kehadiran')" class="tab-btn w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="clipboard-check" class="w-4 h-4 flex-shrink-0"></i> Kehadiran
         </button>
-        <button data-tab="siswa" onclick="switchTab('siswa')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
-          <i data-lucide="users" class="w-4 h-4"></i> Data Siswa
+        <button data-tab="siswa" onclick="switchTab('siswa')" class="tab-btn w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="users" class="w-4 h-4 flex-shrink-0"></i> Data Siswa
         </button>
-        <button data-tab="kartu" onclick="switchTab('kartu')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
-          <i data-lucide="qr-code" class="w-4 h-4"></i> Kartu QR
+        <button data-tab="kartu" onclick="switchTab('kartu')" class="tab-btn w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="qr-code" class="w-4 h-4 flex-shrink-0"></i> Kartu QR
         </button>
-        <button data-tab="rekap" onclick="switchTab('rekap')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
-          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Rekap
+        <button data-tab="rekap" onclick="switchTab('rekap')" class="tab-btn w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 flex-shrink-0"></i> Rekap
         </button>
-        <button data-tab="akun" onclick="switchTab('akun')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
-          <i data-lucide="shield-check" class="w-4 h-4"></i> Akun
+        <button data-tab="akun" onclick="switchTab('akun')" class="tab-btn w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="shield-check" class="w-4 h-4 flex-shrink-0"></i> Akun
         </button>
-        <button data-tab="pengaturan" onclick="switchTab('pengaturan')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
-          <i data-lucide="settings" class="w-4 h-4"></i> Pengaturan
+        <button data-tab="pengaturan" onclick="switchTab('pengaturan')" class="tab-btn w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="settings" class="w-4 h-4 flex-shrink-0"></i> Pengaturan
         </button>
       </nav>
-    </header>
 
-    <!-- Konten Utama -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+      <div class="p-3 border-t border-slate-100">
+        <button onclick="handleLogout()" class="w-full px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold flex items-center gap-2.5 transition">
+          <i data-lucide="log-out" class="w-4 h-4 flex-shrink-0"></i> Keluar Aplikasi
+        </button>
+      </div>
+    </aside>
 
-      <!-- ==================== TAB DASHBOARD ==================== -->
-      <section id="tab-dashboard" class="tab-panel space-y-6">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <div class="text-xs font-bold text-slate-500">Total Siswa</div>
-            <div id="stat-total" class="text-3xl font-extrabold text-slate-900 mt-1">0</div>
-          </div>
-          <div class="bg-emerald-50 rounded-2xl p-5 border border-emerald-200 shadow-sm">
-            <div class="text-xs font-bold text-emerald-700">Hadir Tepat Waktu</div>
-            <div id="stat-hadir" class="text-3xl font-extrabold text-emerald-700 mt-1">0</div>
-          </div>
-          <div class="bg-amber-50 rounded-2xl p-5 border border-amber-200 shadow-sm">
-            <div class="text-xs font-bold text-amber-700">Terlambat</div>
-            <div id="stat-terlambat" class="text-3xl font-extrabold text-amber-700 mt-1">0</div>
-          </div>
-          <div class="bg-rose-50 rounded-2xl p-5 border border-rose-200 shadow-sm">
-            <div class="text-xs font-bold text-rose-700">Belum Hadir / Alfa</div>
-            <div id="stat-belum" class="text-3xl font-extrabold text-rose-700 mt-1">0</div>
-          </div>
-        </div>
-
-        <!-- Diagram Status Kehadiran -->
-        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-            <div>
-              <h2 class="font-extrabold text-lg text-slate-900">Diagram Status Kehadiran</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Ringkasan visual kehadiran siswa hari ini secara real-time.</p>
+    <!-- Area Konten Kanan -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Header Atas -->
+      <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="px-4 h-16 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button type="button" onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700" title="Buka Menu">
+              <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div class="min-w-0">
+              <div class="font-extrabold text-slate-900 leading-tight text-sm sm:text-base truncate">Absen QR Sekolah</div>
+              <div id="header-user-info" class="text-[11px] text-slate-500 truncate">Admin Sekolah • Mode Preview</div>
             </div>
-            <button onclick="switchTab('scan')" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition">
-              <i data-lucide="camera" class="w-4 h-4"></i> Mulai Scan QR
+          </div>
+
+          <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+            <button onclick="loadAttendanceData()" title="Sinkronkan Data"
+              class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span class="hidden sm:inline">Refresh</span>
             </button>
           </div>
+        </div>
+      </header>
 
-          <div class="flex flex-col md:flex-row items-center gap-8">
-            <!-- Diagram Donat -->
-            <div class="relative w-44 h-44 flex-shrink-0 flex items-center justify-center">
-              <div id="attendance-donut-chart" class="w-44 h-44 rounded-full transition-all duration-500" style="background: conic-gradient(#e2e8f0 0% 100%);"></div>
-              <div class="absolute w-28 h-28 bg-white rounded-full shadow-inner flex flex-col items-center justify-center text-center">
-                <span id="chart-percent-text" class="text-2xl font-extrabold text-slate-900">0%</span>
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Kehadiran</span>
-              </div>
+      <!-- Konten Utama -->
+      <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+        <!-- ==================== TAB DASHBOARD ==================== -->
+        <section id="tab-dashboard" class="tab-panel space-y-6">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <div class="text-xs font-bold text-slate-500">Total Siswa</div>
+              <div id="stat-total" class="text-3xl font-extrabold text-slate-900 mt-2">0</div>
             </div>
+            <div class="bg-emerald-50 rounded-2xl p-5 border border-emerald-100 shadow-sm">
+              <div class="text-xs font-bold text-emerald-700">Hadir Tepat Waktu</div>
+              <div id="stat-hadir" class="text-3xl font-extrabold text-emerald-700 mt-2">0</div>
+            </div>
+            <div class="bg-amber-50 rounded-2xl p-5 border border-amber-100 shadow-sm">
+              <div class="text-xs font-bold text-amber-700">Terlambat</div>
+              <div id="stat-terlambat" class="text-3xl font-extrabold text-amber-700 mt-2">0</div>
+            </div>
+            <div class="bg-rose-50 rounded-2xl p-5 border border-rose-100 shadow-sm">
+              <div class="text-xs font-bold text-rose-700">Belum Hadir / Alfa</div>
+              <div id="stat-belum" class="text-3xl font-extrabold text-rose-700 mt-2">0</div>
+            </div>
+          </div>
 
-            <!-- Keterangan / Legenda & Progress Bar -->
-            <div class="flex-1 w-full space-y-3.5">
-              <div>
-                <div class="flex justify-between text-xs font-bold mb-1">
-                  <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Hadir Tepat Waktu</span>
-                  <span id="chart-label-hadir" class="text-emerald-700">0 (0%)</span>
-                </div>
-                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <div id="chart-bar-hadir" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          <!-- Diagram Status Kehadiran -->
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+            <div class="flex flex-col md:flex-row items-center gap-6">
+              <!-- Ringkasan Donut Chart -->
+              <div class="relative w-36 h-36 rounded-full flex items-center justify-center flex-shrink-0" id="attendance-donut-chart" style="background: conic-gradient(#e2e8f0 0% 100%);">
+                <div class="w-24 h-24 rounded-full bg-white flex flex-col items-center justify-center shadow-inner">
+                  <span id="chart-percent-text" class="text-xl font-extrabold text-slate-900">0%</span>
+                  <span class="text-[10px] font-bold text-slate-400">Hadir</span>
                 </div>
               </div>
 
-              <div>
-                <div class="flex justify-between text-xs font-bold mb-1">
-                  <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Terlambat</span>
-                  <span id="chart-label-terlambat" class="text-amber-700">0 (0%)</span>
+              <!-- Keterangan / Legenda & Progress Bar -->
+              <div class="flex-1 w-full space-y-3.5">
+                <div>
+                  <div class="flex justify-between text-xs font-bold mb-1">
+                    <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Hadir Tepat Waktu</span>
+                    <span id="chart-label-hadir" class="text-emerald-700">0 (0%)</span>
+                  </div>
+                  <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="chart-bar-hadir" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                  </div>
                 </div>
-                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <div id="chart-bar-terlambat" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
-                </div>
-              </div>
 
-              <div>
-                <div class="flex justify-between text-xs font-bold mb-1">
-                  <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Izin / Sakit</span>
-                  <span id="chart-label-izin" class="text-blue-700">0 (0%)</span>
+                <div>
+                  <div class="flex justify-between text-xs font-bold mb-1">
+                    <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Terlambat</span>
+                    <span id="chart-label-terlambat" class="text-amber-700">0 (0%)</span>
+                  </div>
+                  <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="chart-bar-terlambat" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                  </div>
                 </div>
-                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <div id="chart-bar-izin" class="h-full bg-blue-500 rounded-full transition-all duration-500" style="width: 0%"></div>
-                </div>
-              </div>
 
-              <div>
-                <div class="flex justify-between text-xs font-bold mb-1">
-                  <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Belum Hadir / Alfa</span>
-                  <span id="chart-label-belum" class="text-rose-700">0 (0%)</span>
+                <div>
+                  <div class="flex justify-between text-xs font-bold mb-1">
+                    <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Izin / Sakit</span>
+                    <span id="chart-label-izin" class="text-blue-700">0 (0%)</span>
+                  </div>
+                  <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="chart-bar-izin" class="h-full bg-blue-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                  </div>
                 </div>
-                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <div id="chart-bar-belum" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+
+                <div>
+                  <div class="flex justify-between text-xs font-bold mb-1">
+                    <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Belum Hadir / Alfa</span>
+                    <span id="chart-label-belum" class="text-rose-700">0 (0%)</span>
+                  </div>
+                  <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="chart-bar-belum" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
       <!-- ==================== TAB SCAN QR ==================== -->
-      <section id="tab-scan" class="tab-panel hidden space-y-6">
-        <div class="grid lg:grid-cols-3 gap-6">
-          <!-- Kolom Kamera -->
-          <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+      <section id="tab-scan" class="tab-panel hidden">
+        <div class="grid lg:grid-cols-2 gap-6">
+          <!-- Kolom Kamera & Scanner -->
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="font-extrabold text-lg text-slate-900">Pemindai QR Code</h2>
@@ -598,11 +606,12 @@
         </div>
       </section>
 
-    </main>
+      </main>
 
-    <footer class="no-print text-center py-4 text-[11px] text-slate-400">
-      Absen QR Sekolah • Dikembangkan oleh <b class="text-slate-600">ASEP ZILI ALVIA, S.Pd</b>
-    </footer>
+      <footer class="no-print text-center py-4 text-[11px] text-slate-400">
+        Absen QR Sekolah • Dikembangkan oleh <b class="text-slate-600">ASEP ZILI ALVIA, S.Pd</b>
+      </footer>
+    </div>
   </div>
 
   <!-- ==================== MODAL TAMBAH / EDIT SISWA ==================== -->
@@ -1028,21 +1037,28 @@
       }
 
       handleRekapPeriodChange();
-      loadSchoolSettings();
+      switchTab('dashboard');
       loadAttendanceData();
-      refreshIcons();
+      if (allowSetting) loadSchoolSettings();
     }
 
-    function handleLogout() {
-      stopLiveCamera();
-      localStorage.removeItem(STORAGE_KEY_USER);
-      currentUser = null;
-      document.getElementById('app-view').classList.add('hidden');
-      document.getElementById('login-view').classList.remove('hidden');
-      refreshIcons();
+    // ==================== NAVIGASI TAB & SIDEBAR ====================
+    function toggleSidebar(forceOpen) {
+      const sidebar = document.getElementById('app-sidebar');
+      const overlay = document.getElementById('sidebar-overlay');
+      if (!sidebar || !overlay) return;
+      const shouldOpen = typeof forceOpen === 'boolean'
+        ? forceOpen
+        : sidebar.classList.contains('-translate-x-full');
+      if (shouldOpen) {
+        sidebar.classList.remove('-translate-x-full');
+        overlay.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        overlay.classList.add('hidden');
+      }
     }
 
-    // ==================== NAVIGASI TAB ====================
     function switchTab(tabName) {
       if (tabName === 'akun' && (isWaliKelasUser() || getAssignedClass())) {
         showToast('Akses ditolak: Wali Kelas tidak memiliki izin mengelola akun.', 'warning');
@@ -1058,12 +1074,13 @@
 
       document.querySelectorAll('.tab-btn').forEach(btn => {
         if (btn.dataset.tab === tabName) {
-          btn.className = 'tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap bg-blue-600 text-white';
+          btn.className = 'tab-btn w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left bg-blue-600 text-white transition';
         } else {
-          btn.className = 'tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100';
+          btn.className = 'tab-btn w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-100 transition';
         }
       });
 
+      toggleSidebar(false);
       if (tabName !== 'scan') stopLiveCamera();
       if (tabName === 'kartu') renderQrCards();
       if (tabName === 'rekap') loadRekapData();
