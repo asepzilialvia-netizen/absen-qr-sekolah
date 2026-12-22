@@ -126,6 +126,9 @@
         <button data-tab="siswa" onclick="switchTab('siswa')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
           <i data-lucide="users" class="w-4 h-4"></i> Data Siswa
         </button>
+        <button data-tab="kartu" onclick="switchTab('kartu')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i data-lucide="qr-code" class="w-4 h-4"></i> Kartu QR
+        </button>
         <button data-tab="rekap" onclick="switchTab('rekap')" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100">
           <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Rekap
         </button>
@@ -215,12 +218,22 @@
             </div>
 
             <!-- Input Scanner USB / Manual -->
-            <form id="manual-scan-form" class="pt-4 border-t border-slate-100 flex gap-2">
-              <input id="manual-nis-input" type="text" placeholder="Ketik / Scan NISN dengan Scanner USB lalu Enter..."
-                class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm">
-                Absen
-              </button>
+            <form id="manual-scan-form" class="pt-4 border-t border-slate-100 space-y-2">
+              <div class="flex items-center justify-between">
+                <label for="manual-nis-input" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <i data-lucide="usb" class="w-4 h-4 text-blue-600"></i> Mode Scanner USB / Input NISN
+                </label>
+                <button type="button" onclick="focusUsbScanner()" class="text-[11px] font-bold text-blue-600 hover:underline">
+                  Fokus Scanner USB
+                </button>
+              </div>
+              <div class="flex gap-2">
+                <input id="manual-nis-input" type="text" placeholder="Colokkan Scanner USB & tembak QR siswa di sini..."
+                  class="flex-1 px-4 py-2.5 rounded-xl border border-blue-200 bg-blue-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm">
+                  Absen
+                </button>
+              </div>
             </form>
           </div>
 
@@ -283,25 +296,25 @@
                 class="px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
               <button onclick="openStudentModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5">
                 <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Siswa
-              </button>
-            </div>
+      <!-- ==================== TAB KARTU QR ==================== -->
+      <section id="tab-kartu" class="tab-panel hidden space-y-4">
+        <div class="no-print bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-extrabold text-lg text-slate-900">Cetak Kartu Pelajar QR Code</h2>
+            <p class="text-xs text-slate-500">Pilih kelas lalu klik <b>Cetak Kartu</b> untuk mencetak kartu QR siswa.</p>
           </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead>
-                <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider border-b border-slate-200">
-                  <th class="py-3 px-3">NISN</th>
-                  <th class="py-3 px-3">Nama Siswa</th>
-                  <th class="py-3 px-3">Kelas</th>
-                  <th class="py-3 px-3">WA Ortu</th>
-                  <th class="py-3 px-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="siswa-tbody" class="divide-y divide-slate-100"></tbody>
-            </table>
+          <div class="flex flex-wrap gap-2">
+            <select id="filter-kelas-kartu" onchange="renderQrCards()"
+              class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Semua Kelas</option>
+            </select>
+            <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="printer" class="w-4 h-4"></i> Cetak Kartu
+            </button>
           </div>
         </div>
+
+        <div id="qr-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </section>
 
       <!-- ==================== TAB REKAP ==================== -->
@@ -618,32 +631,67 @@
       });
 
       if (tabName !== 'scan') stopLiveCamera();
+      if (tabName === 'kartu') renderQrCards();
+      if (tabName === 'scan') setTimeout(focusUsbScanner, 150);
       refreshIcons();
     }
 
-    // ==================== DATA & FILTER KELAS ====================
-    async function loadAttendanceData() {
-      try {
-        if (currentApiUrl) {
-          studentsData = await callBackendApi('getAttendanceData');
-        } else if (studentsData.length === 0) {
-          studentsData = JSON.parse(JSON.stringify(DEMO_STUDENTS));
-        }
-        updateClassDropdowns();
-        renderAllViews();
-      } catch (err) {
-        showToast('Gagal memuat data: ' + err.message, 'error');
+    function focusUsbScanner() {
+      const input = document.getElementById('manual-nis-input');
+      if (input) {
+        input.focus();
+        showToast('Scanner USB siap menerima tembakan QR!', 'info');
       }
     }
 
     function updateClassDropdowns() {
       const classes = [...new Set(studentsData.map(s => s.kelas).filter(Boolean))].sort();
-      ['filter-kelas-kehadiran', 'filter-kelas-siswa'].forEach(id => {
+      ['filter-kelas-kehadiran', 'filter-kelas-siswa', 'filter-kelas-kartu'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         const prev = el.value;
         el.innerHTML = '<option value="">Semua Kelas</option>' + classes.map(c => `<option value="${c}">${c}</option>`).join('');
         el.value = prev;
+      });
+    }
+
+    function renderQrCards() {
+      const grid = document.getElementById('qr-cards-grid');
+      if (!grid) return;
+      const kelasFilter = document.getElementById('filter-kelas-kartu').value;
+      const filtered = studentsData.filter(s => !kelasFilter || s.kelas === kelasFilter);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-200">Tidak ada data siswa untuk dicetak.</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map((s, idx) => `
+        <div class="bg-white rounded-2xl border-2 border-slate-200 overflow-hidden shadow-sm break-inside-avoid">
+          <div class="bg-blue-600 text-white px-4 py-2.5 text-center">
+            <div class="text-xs font-extrabold tracking-wide uppercase">Kartu Absensi QR</div>
+            <div class="text-[10px] opacity-90">${s.sekolah || 'Absen QR Sekolah'}</div>
+          </div>
+          <div class="p-4 flex flex-col items-center text-center gap-2">
+            <div id="qrcode-card-${idx}" class="p-2 bg-white border border-slate-200 rounded-xl inline-block"></div>
+            <div>
+              <div class="font-extrabold text-sm text-slate-900">${s.nama}</div>
+              <div class="text-xs font-semibold text-slate-500">NISN: ${s.nis} • Kelas ${s.kelas}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      filtered.forEach((s, idx) => {
+        const container = document.getElementById(`qrcode-card-${idx}`);
+        if (container && window.QRCode) {
+          new QRCode(container, {
+            text: String(s.nis),
+            width: 112,
+            height: 112,
+            correctLevel: QRCode.CorrectLevel.H
+          });
+        }
       });
     }
 
@@ -660,6 +708,7 @@
 
       renderKehadiranTable();
       renderSiswaTable();
+      renderQrCards();
       refreshIcons();
     }
 
