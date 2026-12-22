@@ -1400,13 +1400,53 @@
             <td class="py-3 px-3 font-mono">${s.nis}</td>
             <td class="py-3 px-3 font-bold text-slate-900">${s.nama}</td>
             <td class="py-3 px-3">${s.kelas}</td>
-            <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full font-bold ${badgeColor[s.status] || badgeColor.Belum}">${s.status || 'Belum'}</span></td>
+            <td class="py-3 px-3">
+              <select onchange="updateAttendanceStatus('${s.nis}', this.value)"
+                class="px-2.5 py-1 rounded-lg font-bold text-xs border border-slate-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 ${badgeColor[s.status] || badgeColor.Belum}">
+                <option value="Belum" ${(!s.status || s.status === 'Belum') ? 'selected' : ''}>Belum</option>
+                <option value="Hadir" ${s.status === 'Hadir' ? 'selected' : ''}>Hadir</option>
+                <option value="Terlambat" ${s.status === 'Terlambat' ? 'selected' : ''}>Terlambat</option>
+                <option value="Izin" ${s.status === 'Izin' ? 'selected' : ''}>Izin</option>
+                <option value="Sakit" ${s.status === 'Sakit' ? 'selected' : ''}>Sakit</option>
+                <option value="Alfa" ${s.status === 'Alfa' ? 'selected' : ''}>Alfa</option>
+              </select>
+            </td>
             <td class="py-3 px-3 font-mono">${s.masuk || '-'}</td>
             <td class="py-3 px-3 font-mono">${s.pulang || '-'}</td>
             <td class="py-3 px-3 text-right">${waBtn}</td>
           </tr>
         `;
       }).join('');
+    }
+
+    async function updateAttendanceStatus(nis, newStatus) {
+      const student = studentsData.find(s => String(s.nis).trim() === String(nis).trim());
+      if (!student) return;
+
+      const prevStatus = student.status;
+      const prevMasuk = student.masuk;
+      student.status = newStatus;
+
+      if (newStatus === 'Izin' || newStatus === 'Sakit' || newStatus === 'Alfa' || newStatus === 'Belum') {
+        student.masuk = '-';
+      } else if ((newStatus === 'Hadir' || newStatus === 'Terlambat') && (!student.masuk || student.masuk === '-')) {
+        const now = new Date();
+        student.masuk = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      }
+
+      renderAllViews();
+      showToast(`Status ${student.nama} diubah menjadi ${newStatus}.`, 'success');
+
+      if (currentApiUrl) {
+        try {
+          await callBackendApi('saveAttendanceRecord', { student, mode: 'manual' });
+        } catch (err) {
+          student.status = prevStatus;
+          student.masuk = prevMasuk;
+          renderAllViews();
+          showToast('Gagal menyimpan perubahan status: ' + err.message, 'error');
+        }
+      }
     }
 
     function renderSiswaTable() {
