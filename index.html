@@ -20,8 +20,14 @@
       font-family: 'Plus Jakarta Sans', sans-serif;
     }
     @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+      }
       .no-print { display: none !important; }
       .print-only { display: block !important; }
+      body { background: #ffffff !important; }
     }
   </style>
 </head>
@@ -159,14 +165,71 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <h2 class="font-extrabold text-lg text-slate-900">Siap Memindai Kehadiran Hari Ini</h2>
-            <p class="text-sm text-slate-500 mt-0.5">Gunakan menu <b>Scan QR</b> untuk absensi cepat dengan notifikasi suara Bahasa Indonesia otomatis.</p>
+        <!-- Diagram Status Kehadiran -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="font-extrabold text-lg text-slate-900">Diagram Status Kehadiran</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Ringkasan visual kehadiran siswa hari ini secara real-time.</p>
+            </div>
+            <button onclick="switchTab('scan')" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition">
+              <i data-lucide="camera" class="w-4 h-4"></i> Mulai Scan QR
+            </button>
           </div>
-          <button onclick="switchTab('scan')" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center gap-2 shadow-sm">
-            <i data-lucide="camera" class="w-4 h-4"></i> Mulai Scan QR
-          </button>
+
+          <div class="flex flex-col md:flex-row items-center gap-8">
+            <!-- Diagram Donat -->
+            <div class="relative w-44 h-44 flex-shrink-0 flex items-center justify-center">
+              <div id="attendance-donut-chart" class="w-44 h-44 rounded-full transition-all duration-500" style="background: conic-gradient(#e2e8f0 0% 100%);"></div>
+              <div class="absolute w-28 h-28 bg-white rounded-full shadow-inner flex flex-col items-center justify-center text-center">
+                <span id="chart-percent-text" class="text-2xl font-extrabold text-slate-900">0%</span>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Kehadiran</span>
+              </div>
+            </div>
+
+            <!-- Keterangan / Legenda & Progress Bar -->
+            <div class="flex-1 w-full space-y-3.5">
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Hadir Tepat Waktu</span>
+                  <span id="chart-label-hadir" class="text-emerald-700">0 (0%)</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="chart-bar-hadir" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Terlambat</span>
+                  <span id="chart-label-terlambat" class="text-amber-700">0 (0%)</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="chart-bar-terlambat" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Izin / Sakit</span>
+                  <span id="chart-label-izin" class="text-blue-700">0 (0%)</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="chart-bar-izin" class="h-full bg-blue-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Belum Hadir / Alfa</span>
+                  <span id="chart-label-belum" class="text-rose-700">0 (0%)</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="chart-bar-belum" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -811,12 +874,51 @@
       const total = studentsData.length;
       const hadir = studentsData.filter(s => s.status === 'Hadir').length;
       const terlambat = studentsData.filter(s => s.status === 'Terlambat').length;
+      const izinSakit = studentsData.filter(s => s.status === 'Izin' || s.status === 'Sakit').length;
       const belum = studentsData.filter(s => s.status === 'Belum' || s.status === 'Alfa').length;
 
       document.getElementById('stat-total').textContent = total;
       document.getElementById('stat-hadir').textContent = hadir;
       document.getElementById('stat-terlambat').textContent = terlambat;
       document.getElementById('stat-belum').textContent = belum;
+
+      // Update Diagram Status Kehadiran
+      const donut = document.getElementById('attendance-donut-chart');
+      if (donut) {
+        if (total === 0) {
+          donut.style.background = 'conic-gradient(#e2e8f0 0% 100%)';
+          document.getElementById('chart-percent-text').textContent = '0%';
+          ['hadir', 'terlambat', 'izin', 'belum'].forEach(k => {
+            document.getElementById(`chart-label-${k}`).textContent = '0 (0%)';
+            document.getElementById(`chart-bar-${k}`).style.width = '0%';
+          });
+        } else {
+          const pHadir = (hadir / total) * 100;
+          const pTerlambat = (terlambat / total) * 100;
+          const pIzin = (izinSakit / total) * 100;
+          const pBelum = (belum / total) * 100;
+
+          const s1 = pHadir;
+          const s2 = s1 + pTerlambat;
+          const s3 = s2 + pIzin;
+          donut.style.background = `conic-gradient(#10b981 0% ${s1}%, #f59e0b ${s1}% ${s2}%, #3b82f6 ${s2}% ${s3}%, #f43f5e ${s3}% 100%)`;
+
+          const totalKehadiranPct = Math.round(((hadir + terlambat) / total) * 100);
+          document.getElementById('chart-percent-text').textContent = `${totalKehadiranPct}%`;
+
+          document.getElementById('chart-label-hadir').textContent = `${hadir} (${Math.round(pHadir)}%)`;
+          document.getElementById('chart-bar-hadir').style.width = `${pHadir}%`;
+
+          document.getElementById('chart-label-terlambat').textContent = `${terlambat} (${Math.round(pTerlambat)}%)`;
+          document.getElementById('chart-bar-terlambat').style.width = `${pTerlambat}%`;
+
+          document.getElementById('chart-label-izin').textContent = `${izinSakit} (${Math.round(pIzin)}%)`;
+          document.getElementById('chart-bar-izin').style.width = `${pIzin}%`;
+
+          document.getElementById('chart-label-belum').textContent = `${belum} (${Math.round(pBelum)}%)`;
+          document.getElementById('chart-bar-belum').style.width = `${pBelum}%`;
+        }
+      }
 
       renderKehadiranTable();
       renderSiswaTable();
