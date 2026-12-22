@@ -450,6 +450,7 @@
     let html5QrCode = null;
     let lastScannedNis = '';
     let lastScannedTime = 0;
+    let lastQrCardsSignature = '';
 
     // Data Demo untuk Mode Preview
     const DEMO_STUDENTS = [
@@ -525,7 +526,6 @@
 
     // Mengambil Data Siswa & Kehadiran Hari Ini (Instan dari Cache + Sinkronisasi Latar Belakang)
     async function loadAttendanceData() {
-      // 1. Tampilkan data cache lokal secara instan agar tidak ada jeda loading kosong
       try {
         const cached = localStorage.getItem(STORAGE_KEY_STUDENTS_CACHE);
         if (cached && studentsData.length === 0) {
@@ -538,7 +538,6 @@
         }
       } catch (e) {}
 
-      // 2. Sinkronisasi data terbaru dari Google Sheets di latar belakang
       try {
         if (currentApiUrl) {
           const data = await callBackendApi('getAttendanceData');
@@ -758,15 +757,21 @@
         if (!el) return;
         const prev = el.value;
         el.innerHTML = '<option value="">Semua Kelas</option>' + classes.map(c => `<option value="${c}">${c}</option>`).join('');
-        el.value = prev;
+        el.value = classes.includes(prev) ? prev : '';
       });
     }
 
-    function renderQrCards() {
+    function renderQrCards(forceRebuild = false) {
       const grid = document.getElementById('qr-cards-grid');
       if (!grid) return;
       const kelasFilter = document.getElementById('filter-kelas-kartu').value;
       const filtered = studentsData.filter(s => !kelasFilter || s.kelas === kelasFilter);
+
+      const currentSignature = `${kelasFilter}::${filtered.map(s => `${s.nis}|${s.nama}|${s.kelas}`).join(',')}`;
+      if (!forceRebuild && currentSignature === lastQrCardsSignature && grid.children.length > 0) {
+        return;
+      }
+      lastQrCardsSignature = currentSignature;
 
       if (filtered.length === 0) {
         grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-200">Tidak ada data siswa untuk dicetak.</div>';
@@ -815,7 +820,10 @@
 
       renderKehadiranTable();
       renderSiswaTable();
-      renderQrCards();
+      const kartuTab = document.getElementById('tab-kartu');
+      if (kartuTab && !kartuTab.classList.contains('hidden')) {
+        renderQrCards(true);
+      }
       refreshIcons();
     }
 
