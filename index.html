@@ -31,7 +31,7 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
+<body class="bg-slate-100 text-slate-800 min-h-screen">
 
   <!-- ==================== TOAST NOTIFICATION ==================== -->
   <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm"></div>
@@ -90,7 +90,7 @@
   </div>
 
   <!-- ==================== APLIKASI UTAMA ==================== -->
-  <div id="app-view" class="hidden min-h-screen flex bg-slate-50">
+  <div id="app-view" class="hidden min-h-screen flex bg-slate-100">
     <!-- Overlay Sidebar untuk HP -->
     <div id="sidebar-overlay" onclick="toggleSidebar(false)" class="no-print hidden fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-40 lg:hidden"></div>
 
@@ -756,7 +756,10 @@
     const STORAGE_KEY_API = 'absen_qr_api_url';
     const STORAGE_KEY_USER = 'absen_qr_user';
     const STORAGE_KEY_STUDENTS_CACHE = 'absen_qr_students_cache';
-    let currentApiUrl = localStorage.getItem(STORAGE_KEY_API) || '';
+    // Tempelkan URL Web App Google Apps Script (/exec) sekolah Anda di dalam tanda kutip di bawah ini
+    // agar semua guru di perangkat mana pun otomatis terhubung ke Google Sheets yang sama:
+    const DEFAULT_API_URL = '';
+    let currentApiUrl = localStorage.getItem(STORAGE_KEY_API) || DEFAULT_API_URL;
     let currentUser = null;
     let studentsData = [];
     let teacherAccounts = [];
